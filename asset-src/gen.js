@@ -74,8 +74,7 @@ const STATIC = {
     S.ctrls.forEach(([k, x, y]) => ctrl(c, k === 'fold' ? 'chev' : k, x, y, fg, 2));
     // the calendar's weekday row, on both tablets (the battery is the listing's last line, not up here)
     txt(c, 'MO TU WE TH FR SA SU', 318, 152, fnt(P, 12), mid);
-    const B = M ? S.buttons.manta : S.buttons.nomad;
-    B.pos.forEach(([cx, cy]) => { const s = B.s, w = 72 * s; c.strokeStyle = mid; c.lineWidth = 4 * s; c.strokeRect(cx - w / 2, cy - w / 2 - 6 * s, w, w); });
+    // no button frames here: the plugin draws them, one row of five at a time (see readyLayout in drawn.tsx)
   },
 };
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 (28 November 2026), and-roy-d's fork
+
+- **Weekly-note dots.** A small dot beside each week of the calendar opens that week's weekly note (filled dot) or the weekly-notes folder (hollow dot). Settings → Weekly notes chooses the folder or turns the dots off.
+- **Ready: one row of buttons to start, and Add a row.** Up to three rows of five; Remove last row keeps that row's buttons for later. Ready's button frames are now drawn by the plugin, not in its artwork.
+- **Ready: mini-games.** A Dino run along the bottom of the home screen, and a games menu (GAMES>) with Snake, Pong and Dino on a small screen with touch strips down each side. High scores are kept. A home button can open a game (Opens → Game), with new pixel icons for Snake, Pong and Dino.
+
 ## 1.0.1 (28 November 2026)
 
 - **Two Supernotes that sync no longer clash.** Each Supernote now keeps its own settings file (`config.<Manta|Nomad>-xxxx.json` in `MyStyle/Plugins/SuperHubOne`), so a Manta and a Nomad syncing through Supernote Cloud or a Private Cloud can each have their own look and buttons, with no more `CONFLICT` copies. On first open, each Supernote starts from the shared 1.0.0 settings, so nothing is lost. Settings shows which Supernote you are on; use **Saved copies of your settings** to copy a set-up from one Supernote to the other. The old `config.json` and any `CONFLICT` files can be deleted.

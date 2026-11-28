@@ -252,6 +252,7 @@ export function pressDock(d: DockItem, onBlock: (b: string) => void, onNewNote?:
   else if (d.kind === 'app') launchApp(d.component);
   else if (d.kind === 'today') void openToday(d.root);
   else if (d.kind === 'newest') void openNewest(d.root);
+  else if (d.kind === 'game') onBlock('game:' + d.game);
   else if (d.kind === 'create' && d.doc) void createDoc(d.folder);
   else if (d.kind === 'create' && d.ask !== false && onNewNote) onNewNote(d);
   else if (d.kind === 'create') void createNote(d.folder, d.template, d.recognition, undefined, d.landscape);

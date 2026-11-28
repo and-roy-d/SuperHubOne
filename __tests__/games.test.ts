@@ -1,0 +1,63 @@
+import {DINO, dinoJump, dinoNew, dinoStep, pongNew, pongStep, PONG, snakeNew, snakeStep, snakeTurn} from '../src/games/logic';
+
+const fixed = (v: number) => () => v;
+
+describe('dino', () => {
+  test('a jump goes up, comes down and lands', () => {
+    let s = dinoJump(dinoNew(170));
+    const ys: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      s = dinoStep({...s, cacti: [], gap: 999});
+      ys.push(s.y);
+    }
+    expect(Math.max(...ys)).toBeGreaterThanOrEqual(7); // clears the tallest cactus
+    expect(s.y).toBe(0);
+  });
+  test('standing still into a cactus ends the run', () => {
+    let s = dinoNew(170);
+    let ticks = 0;
+    while (s.alive && ticks < 200) {
+      s = dinoStep(s, fixed(0.5));
+      ticks++;
+    }
+    expect(s.alive).toBe(false);
+  });
+  test('jumping in time clears a cactus', () => {
+    let s: ReturnType<typeof dinoNew> = {...dinoNew(170), cacti: [{x: 30, w: 4, h: 7}], gap: 9999};
+    for (let i = 0; i < 40 && s.alive; i++) {
+      const c = s.cacti[0];
+      if (c && c.x - (DINO.dx + DINO.dw) <= 6 && c.x - (DINO.dx + DINO.dw) > 0) s = dinoJump(s);
+      s = dinoStep(s);
+    }
+    expect(s.alive).toBe(true);
+  });
+});
+
+describe('snake', () => {
+  test('moves, cannot reverse, dies at the wall', () => {
+    let s = snakeNew(10, fixed(0));
+    s = snakeTurn(s, 'left'); // straight back: ignored
+    s = snakeStep(s, fixed(0));
+    expect(s.body[0]).toEqual({x: 6, y: 5});
+    for (let i = 0; i < 10; i++) s = snakeStep(s, fixed(0));
+    expect(s.alive).toBe(false);
+  });
+  test('eats and grows', () => {
+    let s = {...snakeNew(10, fixed(0)), food: {x: 6, y: 5}};
+    s = snakeStep(s, fixed(0));
+    expect(s.score).toBe(1);
+    expect(s.body.length).toBe(4);
+  });
+});
+
+describe('pong', () => {
+  test('the computer side returns a straight ball; a missed ball scores', () => {
+    let s = {...pongNew(true), vy: 0, by: 15, r: 12};
+    for (let i = 0; i < 30; i++) s = pongStep(s, 0, null);
+    expect(s.vx).toBe(-1); // bounced back from the right paddle
+    let t = {...pongNew(false), vy: 0, by: 2, l: 20};
+    for (let i = 0; i < 40; i++) t = pongStep(t, 0, null);
+    expect(t.rs).toBe(1);
+    expect(PONG.win).toBe(7);
+  });
+});

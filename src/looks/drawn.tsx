@@ -22,6 +22,7 @@ import {FONT_METRICS} from './fontmetrics';
 import {ARC, BG} from './parts';
 import SPEC_JSON from './spec.json';
 import {rowMonday, weekKey, Weekly} from '../weekly';
+import {DinoStrip} from '../games/ui';
 
 const SPEC: any = SPEC_JSON;
 const DIGITS: Record<string, string[]> = SPEC._digits;
@@ -63,11 +64,11 @@ function textFor(k: string, now: Date, level: number | null, hour24: boolean): s
   }
 }
 
-type Geo = {ox: number; oy: number; s: number};
-const at = (g: Geo, x: number, y: number, w: number, h: number) => ({position: 'absolute' as const, left: g.ox + x * g.s, top: g.oy + y * g.s, width: w * g.s, height: h * g.s});
+export type Geo = {ox: number; oy: number; s: number};
+export const at = (g: Geo, x: number, y: number, w: number, h: number) => ({position: 'absolute' as const, left: g.ox + x * g.s, top: g.oy + y * g.s, width: w * g.s, height: h * g.s});
 
 /** A line of text whose baseline sits at (x, y) on the page, like the artwork's. */
-function T({g, x, y, font, size, color, align = 'left', ls = 0, text, small, w = 600, onPress}: {
+export function T({g, x, y, font, size, color, align = 'left', ls = 0, text, small, w = 600, onPress}: {
   g: Geo; x: number; y: number; font: string; size: number; color: string; align?: 'left' | 'center' | 'right'; ls?: number; text: string; small?: string; w?: number; onPress?: () => void;
 }) {
   const fm = FONT_METRICS[font] ?? {asc: 1, desc: 0.25};
@@ -199,21 +200,43 @@ function BlockTime({g, S, B, time, ampm}: {g: Geo; S: any; B: any; time: string;
   );
 }
 
-// ---------------------------------------------------------------- the ten buttons
-function Buttons({g, look, S, nomad, items, onBlock, onNewNote}: {
+// ---------------------------------------------------------------- Ready: rows of buttons, listing, Dino
+/** The Dino strip along the bottom of Ready's page. */
+const DINO_BOX = {x: 44, y: 726, w: 512, h: 64};
+
+/** Ready's layout for 1-3 rows of buttons: where each button sits, where the listing starts and how
+ *  many recent pages fit above the Dino strip. Rows follow the spacing of the first two. */
+function readyLayout(S: any, nomad: boolean, rows: number) {
+  const P = S.buttons[nomad ? 'nomad' : 'manta'];
+  const step = P.pos[5][1] - P.pos[0][1];
+  const pos: [number, number][] = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < 5; c++) pos.push([P.pos[c][0], P.pos[0][1] + r * step]);
+  const R = S.recent;
+  const y0 = (nomad && R.yNomad ? R.yNomad : R.y) + (rows - 2) * step;
+  // the listing: header 52, a line per page, then battery, READY. and the cursor (103 + 22 per page)
+  const fit = Math.floor((DINO_BOX.y - 8 - y0 - 103) / R.rowH);
+  return {pos, y0, fit: Math.max(0, Math.min(nomad ? 3 : 5, fit))};
+}
+
+// ---------------------------------------------------------------- the buttons
+function Buttons({g, look, S, nomad, items, onBlock, onNewNote, rows}: {
   g: Geo; look: DrawnLook; S: any; nomad: boolean; items: DockItem[];
-  onBlock: (b: string) => void; onNewNote: (d: Extract<DockItem, {kind: 'create'}>) => void;
+  onBlock: (b: string) => void; onNewNote: (d: Extract<DockItem, {kind: 'create'}>) => void; rows?: number;
 }) {
   const B = S.buttons, L = B.label, P = B[nomad ? 'nomad' : 'manta'];
+  const pos: [number, number][] = rows ? readyLayout(S, nomad, rows).pos : P.pos;
   return (
     <>
-      {items.slice(0, P.pos.length).map((d, i) => {
-        const [cx, cy] = P.pos[i];
+      {items.slice(0, pos.length).map((d, i) => {
+        const [cx, cy] = pos[i];
         const {src} = buttonPicture(look as LookId, d.icon);
         const isz = B.icon * P.s, icy = cy + B.iconDy * P.s, ly = cy + P.labelDy;
         const name = d.label || (d.kind === 'none' ? 'Set up' : '');
+        // Ready draws its own square frames (they are not in its artwork, so rows can come and go)
+        const fw = (B.box + 4) * P.s;
         return (
           <React.Fragment key={i}>
+            {rows ? <View style={[at(g, cx - fw / 2, icy - fw / 2, fw, fw), {borderWidth: 4 * P.s * g.s, borderColor: S.mid}]} /> : null}
             {src ? (
               <Image source={src} style={at(g, cx - isz / 2, icy - isz / 2, isz, isz)} resizeMode="contain" fadeDuration={0} />
             ) : (
@@ -231,13 +254,17 @@ function Buttons({g, look, S, nomad, items, onBlock, onNewNote}: {
 // ---------------------------------------------------------------- recent pages
 type Thumbs = ReturnType<typeof useRecentThumbs>;
 
-function RecentPages({g, S, nomad, thumbs, level, show = true}: {g: Geo; S: any; nomad: boolean; thumbs: Thumbs; level: number | null; show?: boolean}) {
+function RecentPages({g, S, nomad, thumbs, level, show = true, rows}: {g: Geo; S: any; nomad: boolean; thumbs: Thumbs; level: number | null; show?: boolean; rows?: number}) {
   const R = S.recent;
-  const list = thumbs ?? [];
+  let list = thumbs ?? [];
   if (R.frame === 'list') {
     // Ready: a disk directory listing, one row per recent page, ending with the battery; with recent
-    // pages off, just the battery and READY.
-    const P = S.font, fg = S.ink, y0 = nomad && R.yNomad ? R.yNomad : R.y;
+    // pages off, just the battery and READY. It moves up or down with the rows of buttons and lists
+    // only as many pages as fit above the Dino strip.
+    const lay = readyLayout(S, nomad, rows ?? 2);
+    const P = S.font, fg = S.ink, y0 = lay.y0;
+    list = list.slice(0, lay.fit);
+    if (!lay.fit) show = false;
     const yb = show ? y0 + 52 + Math.max(list.length, 1) * R.rowH + 8 : y0;
     return (
       <>
@@ -298,7 +325,7 @@ function RecentPages({g, S, nomad, thumbs, level, show = true}: {g: Geo; S: any;
 }
 
 // ---------------------------------------------------------------- the page
-export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, onNewNote, onDay, weekly}: {
+export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, onNewNote, onDay, weekly, rows, onGames}: {
   look: DrawnLook;
   nomad: boolean;
   items: DockItem[];
@@ -309,7 +336,13 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   onNewNote: (d: Extract<DockItem, {kind: 'create'}>) => void;
   onDay?: (d: Date) => void;
   weekly?: Weekly | null;
+  /** Ready: rows of five buttons (1-3). */
+  rows?: number;
+  /** Ready: open the games screen. */
+  onGames?: () => void;
 }) {
+  const ready = look === 'ready';
+  const nRows = ready ? rows ?? 1 : undefined;
   const [box, setBox] = useState({w: 0, h: 0});
   const {now, level} = useNow(nonce);
   const S = SPEC[look];
@@ -323,11 +356,11 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   // these change at most once a day, or when the buttons or recent pages do: not on the minute tick
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const calendar = useMemo(() => <Calendar g={g} S={S} D={D} now={now} onDay={onDay} weekly={weekly} />, [g, look, nomad, day, onDay, weekly]);
-  const buttons = useMemo(() => <Buttons g={g} look={look} S={S} nomad={nomad} items={items} onBlock={onBlock} onNewNote={onNewNote} />, [g, look, nomad, items, onBlock, onNewNote]); // eslint-disable-line react-hooks/exhaustive-deps
+  const buttons = useMemo(() => <Buttons g={g} look={look} S={S} nomad={nomad} items={items} onBlock={onBlock} onNewNote={onNewNote} rows={nRows} />, [g, look, nomad, items, onBlock, onNewNote, nRows]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ready's listing also carries the battery, so it stays (battery line only) when recent pages are off
   const recentPages = useMemo(
-    () => (recent || S.recent.frame === 'list' ? <RecentPages g={g} S={S} nomad={nomad} thumbs={thumbs} level={level} show={recent} /> : null),
-    [g, look, nomad, recent, thumbs, level], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (recent || S.recent.frame === 'list' ? <RecentPages g={g} S={S} nomad={nomad} thumbs={thumbs} level={level} show={recent} rows={nRows} /> : null),
+    [g, look, nomad, recent, thumbs, level, nRows], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   return (
@@ -348,6 +381,7 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
           <Battery g={g} S={S} B={D.battery} level={level} />
           {buttons}
           {recentPages}
+          {ready && onGames && <DinoStrip g={g} {...DINO_BOX} onGames={onGames} />}
           {S.ctrls.map(([k, x, y]: [keyof typeof CONTROLS, number, number]) => (
             <TouchableOpacity key={k} onPress={CONTROLS[k]} hitSlop={{top: 8, bottom: 8, left: 8, right: 8}} style={at(g, x - 16, y - 16, 32, 32)} />
           ))}

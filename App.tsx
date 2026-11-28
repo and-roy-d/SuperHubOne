@@ -18,6 +18,8 @@ import {timed} from './src/perf';
 import {blockMatches, CONTROLS, Dock, FavouritesPage, HomeClock, openToday, PencilClock, RecentShelves, RecentStrip, StarredPages} from './src/home';
 import {ConsoleHome} from './src/console';
 import {DrawnHome, DrawnLook} from './src/looks/drawn';
+import {GameScreen} from './src/games/ui';
+import type {GameId} from './src/games/hiscore';
 import {lookInfo, nomadLayout} from './src/looks';
 import {registerLookFonts} from './src/fonts/register';
 import {HeaderIcon} from './src/headericon';
@@ -73,6 +75,9 @@ function DashboardScreen(): React.JSX.Element {
   const [page, setPage] = useState<'stars' | 'favourites' | 'recent' | null>(null);
   // ...or the New note screen for a New note button.
   const [newNote, setNewNote] = useState<Extract<DockItem, {kind: 'create'}> | null>(null);
+  // the games screen: null = closed, 'menu' = the list of games, or one game
+  const [game, setGame] = useState<GameId | 'menu' | null>(null);
+  const openGames = useCallback(() => setGame('menu'), []);
   // Reload config + bump `nonce` on mount and every dashboard (re)entry, so
   // zones re-read their data against the fresh config in one render even though
   // the view is kept mounted across opens. The bubble is NO LONGER hidden here:
@@ -205,6 +210,10 @@ function DashboardScreen(): React.JSX.Element {
   // stable between repaints, so the drawn looks' memoised buttons don't redraw every minute
   const openBlock = useCallback((block: string) => {
     if (!cfg) return;
+    if (block.startsWith('game:')) {
+      void registerLookFonts('ready'); // the games are drawn in Ready's 8-bit font, whatever the look
+      return setGame(block.slice(5) as GameId);
+    }
     if (block === 'settings') return CONTROLS.gear();
     if (block === 'close') return CONTROLS.fold();
     if (block === 'stars' || block === 'favourites' || block === 'recent') return setPage(block);
@@ -229,6 +238,7 @@ function DashboardScreen(): React.JSX.Element {
   const favPaths: string[] = (cfg?.zones.find(z => z.type === 'favourites') as any)?.paths ?? [];
 
   if (newNote) return <NewNoteScreen d={newNote} onClose={() => setNewNote(null)} />;
+  if (game) return <GameScreen start={game === 'menu' ? null : game} onClose={() => setGame(null)} />;
 
   const look = home?.look ?? 'minimal';
   const info = lookInfo(look);
@@ -241,7 +251,7 @@ function DashboardScreen(): React.JSX.Element {
     return <ConsoleHome items={home.dock.slice(0, info.slots)} labels={home.labels !== false} hour24={home.hour24} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} />;
   if (cfg && home && !page && !focused && info.renderer === 'drawn')
     return (
-      <DrawnHome look={look as DrawnLook} nomad={nomad} items={home.dock} hour24={home.hour24} recent={home.recent > 0} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} onDay={dayTap} weekly={weekly} />
+      <DrawnHome look={look as DrawnLook} nomad={nomad} items={look === 'ready' ? home.dock.slice(0, (home.rows ?? 1) * 5) : home.dock.slice(0, info.slots)} hour24={home.hour24} recent={home.recent > 0} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} onDay={dayTap} weekly={weekly} rows={home.rows ?? 1} onGames={openGames} />
     );
 
   return (
@@ -296,7 +306,7 @@ function DashboardScreen(): React.JSX.Element {
                 <HomeClock hour24={home.hour24} nonce={nonce} font={fontFamily} bold={home.clockBold} onDay={dayTap} nomad={nomad} weekly={weekly} />
               )}
               <View style={{flex: 1, justifyContent: 'center', paddingVertical: nomad ? 10 : 20}}>
-                <Dock items={home.dock} onBlock={openBlock} onNewNote={setNewNote} font={fontFamily} look={look} nomad={nomad} />
+                <Dock items={home.dock.slice(0, info.slots)} onBlock={openBlock} onNewNote={setNewNote} font={fontFamily} look={look} nomad={nomad} />
               </View>
               <RecentStrip count={home.recent} nonce={nonce} font={fontFamily} look={look} />
             </View>

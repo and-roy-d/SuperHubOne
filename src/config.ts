@@ -242,6 +242,8 @@ export type DockItem = (
   | {kind: 'today'; label: string; glyph: string; root: string}
   /** The most recently changed note, PDF or EPUB in a folder: for a folder another app drops files into. */
   | {kind: 'newest'; label: string; glyph: string; root: string}
+  /** One of the mini-games (Snake, Pong, Dino) on its own small screen. */
+  | {kind: 'game'; label: string; glyph: string; game: 'snake' | 'pong' | 'dino'}
   /** Make a new notebook in `folder` (named like the Supernote does: YYYYMMDD_HHMMSS) and open it.
    *  `template` is a system template name or a template image path; `recognition` = real-time
    *  recognition notebook. doc = a typed document (.doc) in the Supernote's document editor instead. ask (default
@@ -278,6 +280,8 @@ export interface HomeConfig {
   shelves: ShelfKind[];
   /** The weekly-notes folder for the calendar's week dots. Missing = the default folder; '' = no dots. */
   weekly?: string;
+  /** Ready: how many rows of five buttons to show (1 to MAX_ROWS). */
+  rows?: number;
 }
 
 export const LOOK_IDS = ['pencil', 'minimal', 'gamer', 'orbit', 'interface', 'lattice', 'ready'] as const;
@@ -292,7 +296,9 @@ export const DEFAULT_SHELVES: ShelfKind[] = ['notes', 'docs', 'favourites'];
 export const DOCK_GLYPHS = ['✎', '▤', '▦', '☑', '★', '☆', '♡', '#', '◆', '◇', '●', '○', '▲', '✦', '☰', '⌂'];
 
 export const HOME_VERSION = 2;
-export const MAX_DOCK = 10;
+/** Buttons kept in the settings file: up to three rows of five in Ready, ten in the other looks. */
+export const MAX_DOCK = 15;
+export const MAX_ROWS = 3;
 export const DEFAULT_HOME: HomeConfig = {
   v: HOME_VERSION,
   on: true,
@@ -599,7 +605,7 @@ function normalizeHome(h: any): HomeConfig {
   // Configs from before the icon grid get the new buttons; their other home settings are kept.
   const src = h.v === HOME_VERSION && Array.isArray(h.dock) ? h.dock : DEFAULT_HOME.dock;
   const dock: DockItem[] = src
-    .filter((d: any) => d && ['none', 'folder', 'note', 'app', 'block', 'today', 'newest', 'create'].includes(d.kind))
+    .filter((d: any) => d && ['none', 'folder', 'note', 'app', 'block', 'today', 'newest', 'create', 'game'].includes(d.kind))
     .map((d: any) => ({...d, label: str(d.label), glyph: ({'♥': '♡', '✂': '◇', '✉': '☰'} as any)[str(d.glyph)] ?? (str(d.glyph) || '●')}))
     .slice(0, MAX_DOCK);
   while (dock.length < MAX_DOCK) dock.push({kind: 'none', label: '', glyph: '+'});
@@ -617,6 +623,7 @@ function normalizeHome(h: any): HomeConfig {
     // always three shelves; each shows notes, docs, favourites or starred pages
     shelves: DEFAULT_SHELVES.map((def, i) => (Array.isArray(h.shelves) && (SHELF_KINDS as readonly string[]).includes(h.shelves[i]) ? h.shelves[i] : def)),
     ...(typeof h.weekly === 'string' ? {weekly: h.weekly} : {}),
+    rows: typeof h.rows === 'number' ? Math.max(1, Math.min(MAX_ROWS, Math.round(h.rows))) : 1,
   };
 }
 

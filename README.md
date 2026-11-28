@@ -1,4 +1,14 @@
-# SuperHubOne
+# SuperHubOne (and-roy-d's fork)
+
+A fork of [SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne) by weedwhitesandwine. It adds:
+
+- **Weekly notes on the calendar.** A small dot beside each week: filled when that week has a weekly note (a note in the weekly-notes folder whose name starts with a date, `YYYYMMDD_…`). Tap a filled dot to open the note; a hollow dot opens the folder. Choose the folder, or turn the dots off, under **Weekly notes** in settings. The default folder is `Note/Work/Weekly notes`.
+- **Ready: rows of buttons as you need them.** Ready starts with one row of five buttons. In settings, **Add a row** gives you another row (up to three); **Remove last row** hides one again and keeps its buttons. The recent-pages listing moves to fit and lists as many pages as there is room for.
+- **Ready: mini-games.** A Dino run along the bottom of the home screen: tap it to run and to jump. **GAMES>** opens the games menu: Snake, Pong and Dino, each on a small screen of its own, with a touch strip down each side of the screen (upper half = up, lower half = down). A home button can also open a game: choose **Game** under **Opens**.
+
+The games move in steps, a few times a second, to suit e-ink. The Supernote's own side bars (on the bezel) belong to the system, and a plugin cannot read them, so the games use touch strips on the screen beside them.
+
+---
 
 **SuperHubOne** is a home screen for Supernote with seven looks to choose from. Each look has a clock, buttons you name and point at anything, and your recent pages at a glance. It sets itself up for the Manta or the Nomad.
 
