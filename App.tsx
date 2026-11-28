@@ -7,7 +7,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, NativeModules, ScrollView, Text, View} from 'react-native';
 
 import {getRoute, setRoute, Route} from './src/route';
-import {DashboardConfig, loadConfig, saveConfig, blockHeightPx, newZone} from './src/config';
+import {DashboardConfig, loadConfig, saveConfig, blockHeightPx, newZone, readyTitle} from './src/config';
 import {tscale, ZoneView} from './src/zones';
 import {setCornerRadius, ui} from './src/ui';
 import {HubSettings} from './src/hubsettings';
@@ -238,7 +238,7 @@ function DashboardScreen(): React.JSX.Element {
   const favPaths: string[] = (cfg?.zones.find(z => z.type === 'favourites') as any)?.paths ?? [];
 
   if (newNote) return <NewNoteScreen d={newNote} onClose={() => setNewNote(null)} />;
-  if (game) return <GameScreen start={game === 'menu' ? null : game} onClose={() => setGame(null)} />;
+  if (game) return <GameScreen start={game === 'menu' ? null : game} title={readyTitle(cfg?.home)} onClose={() => setGame(null)} />;
 
   const look = home?.look ?? 'minimal';
   const info = lookInfo(look);
@@ -251,7 +251,7 @@ function DashboardScreen(): React.JSX.Element {
     return <ConsoleHome items={home.dock.slice(0, info.slots)} labels={home.labels !== false} hour24={home.hour24} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} />;
   if (cfg && home && !page && !focused && info.renderer === 'drawn')
     return (
-      <DrawnHome look={look as DrawnLook} nomad={nomad} items={look === 'ready' ? home.dock.slice(0, (home.rows ?? 1) * 5) : home.dock.slice(0, info.slots)} hour24={home.hour24} recent={home.recent > 0} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} onDay={dayTap} weekly={weekly} rows={home.rows ?? 1} onGames={openGames} />
+      <DrawnHome look={look as DrawnLook} nomad={nomad} items={look === 'ready' ? home.dock.slice(0, (home.rows ?? 1) * 5) : home.dock.slice(0, info.slots)} hour24={home.hour24} recent={home.recent > 0} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} onDay={dayTap} weekly={weekly} rows={home.rows ?? 1} onGames={openGames} title={readyTitle(home)} />
     );
 
   return (

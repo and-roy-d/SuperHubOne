@@ -7,7 +7,7 @@
 export type Rng = () => number;
 
 // ---------------------------------------------------------------- Dino: run, jump over cacti
-export const DINO = {dx: 4, dw: 8, dh: 7, jumpV: 4, gravity: 1, start: 3, faster: 400, maxSpeed: 5};
+export const DINO = {dx: 4, dw: 8, dh: 7, jumpV: 5, gravity: 1, start: 3, faster: 300, maxSpeed: 5};
 
 export type Cactus = {x: number; w: number; h: number};
 export type DinoState = {w: number; y: number; vy: number; cacti: Cactus[]; score: number; speed: number; alive: boolean; gap: number};
@@ -16,9 +16,9 @@ export function dinoNew(w: number): DinoState {
   return {w, y: 0, vy: 0, cacti: [], score: 0, speed: DINO.start, alive: true, gap: 0};
 }
 
-/** Jump when on the ground. */
+/** Jump when on the ground: the lift starts at once, so the press shows on the next repaint. */
 export function dinoJump(s: DinoState): DinoState {
-  return s.alive && s.y === 0 ? {...s, vy: DINO.jumpV} : s;
+  return s.alive && s.y === 0 ? {...s, y: DINO.jumpV, vy: DINO.jumpV - DINO.gravity} : s;
 }
 
 /** Fall at once (the down control). */
@@ -43,7 +43,8 @@ export function dinoStep(s: DinoState, rng: Rng = Math.random): DinoState {
     cacti = [...cacti, {x: s.w, w, h}];
     gap = 34 + Math.floor(rng() * 40); // room to land and jump again
   }
-  const hit = cacti.some(c => c.x < DINO.dx + DINO.dw && c.x + c.w > DINO.dx && y < c.h);
+  // a cell of grace on each side: on e-ink a near miss should count as a miss
+  const hit = cacti.some(c => c.x + 1 < DINO.dx + DINO.dw && c.x + c.w - 1 > DINO.dx && y < c.h - 1);
   return {...s, y, vy, cacti, gap, speed, score: s.score + 1, alive: !hit};
 }
 
@@ -65,13 +66,15 @@ function freeCell(n: number, body: Cell[], rng: Rng): Cell {
 
 export function snakeNew(n: number, rng: Rng = Math.random): SnakeState {
   const m = Math.floor(n / 2);
-  const body = [{x: m, y: m}, {x: m - 1, y: m}, {x: m - 2, y: m}];
+  // three segments on one cell: the snake uncoils from the centre, so the first turn can go any way
+  const body = [{x: m, y: m}, {x: m, y: m}, {x: m, y: m}];
   return {n, body, dir: 'right', next: 'right', food: freeCell(n, body, rng), score: 0, alive: true};
 }
 
 /** Turn on the next tick; a turn straight back is ignored. */
 export function snakeTurn(s: SnakeState, d: Dir): SnakeState {
-  return d === BACK[s.dir] ? s : {...s, next: d};
+  const coiled = s.body.every(c => c.x === s.body[0].x && c.y === s.body[0].y);
+  return d === BACK[s.dir] && !coiled ? s : {...s, next: d};
 }
 
 export function snakeStep(s: SnakeState, rng: Rng = Math.random): SnakeState {

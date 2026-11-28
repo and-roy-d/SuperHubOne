@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 (28 November 2026)
+
+- **Your own title.** Ready's top line is now **** AVIRUP ROY **** (Settings → Title to change it), on the home screen and the games screen.
+- Snake: the left and right halves of the small screen are now two separate touch areas, so left and right turns no longer depend on where the touch is read. The snake starts coiled, so the first turn can go any way.
+- Dino: the jump starts at once, goes higher and lasts longer; ticks are a little slower; a near miss counts as a miss. The home strip reacts on touch-down.
+- The games ask the plugin host to repaint after each step, and keep a short log of touches and tick timing in MyStyle/Plugins/SuperHubOne/games_log.txt.
+
 ## 1.1.0 (28 November 2026), and-roy-d's fork
 
 - **Weekly-note dots.** A small dot beside each week of the calendar opens that week's weekly note (filled dot) or the weekly-notes folder (hollow dot). Settings → Weekly notes chooses the folder or turns the dots off.

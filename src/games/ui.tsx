@@ -8,11 +8,12 @@
  * e-ink: everything moves in whole ticks, and nothing ticks unless a game is running.
  */
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {Pressable, TouchableOpacity, View} from 'react-native';
+import {Pressable, View} from 'react-native';
 
 import {at, Geo, T} from '../looks/drawn';
 import SPEC_JSON from '../looks/spec.json';
 import {loadHi, saveHi, GameId} from './hiscore';
+import {glog, repaint, tickMeter} from './glog';
 import {Dir, DINO, dinoDrop, dinoJump, dinoNew, dinoStep, DinoState, PONG, pongNew, pongStep, PongState, snakeNew, snakeStep, snakeTick, snakeTurn, SnakeState} from './logic';
 
 const R: any = (SPEC_JSON as any).ready;
@@ -44,14 +45,23 @@ const UP = ['...#...', '..###..', '.#####.', '#######'];
 const DOWN = [...UP].reverse();
 
 /** Ticks a callback while `on`; the interval can change between ticks. */
-function useTicker(on: boolean, ms: number, fn: () => void) {
+function useTicker(on: boolean, ms: number, fn: () => void, name = 'game') {
   const ref = useRef(fn);
   ref.current = fn;
   useEffect(() => {
     if (!on) return;
-    const id = setInterval(() => ref.current(), ms);
+    const meter = tickMeter(name);
+    const id = setInterval(() => {
+      meter();
+      ref.current();
+    }, ms);
     return () => clearInterval(id);
-  }, [on, ms]);
+  }, [on, ms, name]);
+}
+
+/** Ask the host to repaint after each change of a game's state (e-ink may not repaint by itself). */
+function useRepaint(dep: unknown) {
+  useEffect(() => repaint(), [dep]);
 }
 
 /** The Dino world inside a box (x, y, w, h) on the page, cell = page units per cell. */
@@ -76,17 +86,24 @@ export function DinoStrip({g, x, y, w, h, onGames}: {g: Geo; x: number; y: numbe
   const [run, setRun] = useState(false);
   const [hi, setHi] = useState(0);
   useEffect(() => void loadHi().then(x => setHi(x.dino ?? 0)), []);
-  useTicker(run, 150, () =>
-    setS(p => {
-      const n = dinoStep(p);
-      if (!n.alive) {
-        setRun(false);
-        saveHi('dino', n.score).then(setHi);
-      }
-      return n;
-    }),
+  useTicker(
+    run,
+    180,
+    () =>
+      setS(p => {
+        const n = dinoStep(p);
+        if (!n.alive) {
+          setRun(false);
+          glog(`strip: game over at ${n.score}`);
+          saveHi('dino', n.score).then(setHi);
+        }
+        return n;
+      }),
+    'strip',
   );
+  useRepaint(s);
   const tap = () => {
+    glog(`strip: tap (${run ? 'jump' : 'start'})`);
     if (run) setS(p => dinoJump(p));
     else {
       setS(dinoJump(dinoNew(cols)));
@@ -100,7 +117,7 @@ export function DinoStrip({g, x, y, w, h, onGames}: {g: Geo; x: number; y: numbe
       <T g={g} x={x} y={top} font={FONT} size={10} color={INK} text={`HI ${pad(hi)} ${pad(s.score)}`} />
       {label ? <T g={g} x={x + w / 2} y={top} w={300} font={FONT} size={10} color={MID} align="center" text={label} /> : null}
       <DinoWorld g={g} x={x} y={y} w={w} h={h} cell={cell} s={s} />
-      <TouchableOpacity activeOpacity={1} onPress={tap} style={at(g, x, y, w - 80, h)} />
+      <Pressable onPressIn={tap} style={at(g, x, y, w - 80, h)} />
       <T g={g} x={x + w} y={top} w={80} font={FONT} size={10} color={INK} align="right" text="GAMES>" onPress={onGames} />
     </>
   );
@@ -140,11 +157,12 @@ const GAMES: {id: GameId; name: string; how: string}[] = [
   {id: 'dino', name: 'DINO', how: 'UP OR TAP: JUMP. DOWN: DROP.'},
 ];
 
-export function GameScreen({start, onClose}: {start?: GameId | null; onClose: () => void}) {
+export function GameScreen({start, onClose, title = '**** SUPERHUBONE 64 ****'}: {start?: GameId | null; onClose: () => void; title?: string}) {
   const [box, setBox] = useState({w: 0, h: 0});
   const s = box.w ? Math.min(box.w / 600, box.h / 800) : 0;
   const g = useMemo(() => ({ox: (box.w - 600 * s) / 2, oy: (box.h - 800 * s) / 2, s}), [box.w, box.h, s]);
   const [game, setGame] = useState<GameId | null>(start ?? null);
+  useEffect(() => glog(`open ${game ?? 'menu'}`), [game]);
   return (
     <View
       style={{flex: 1, backgroundColor: SCREEN}}
@@ -154,7 +172,7 @@ export function GameScreen({start, onClose}: {start?: GameId | null; onClose: ()
       }}>
       {s > 0 && (
         <>
-          <T g={g} x={300} y={72} font={FONT} size={12} color={INK} align="center" text="**** SUPERHUBONE 64 ****" />
+          <T g={g} x={300} y={72} font={FONT} size={12} color={INK} align="center" text={title} />
           <T g={g} x={30} y={72} w={90} font={FONT} size={12} color={INK} text={game ? '<MENU' : '<HOME'} onPress={() => (game ? setGame(null) : onClose())} />
           {game ? <Game key={game} g={g} id={game} /> : <Menu g={g} onPick={setGame} />}
         </>
@@ -203,12 +221,14 @@ function Game({g, id}: {g: Geo; id: GameId}) {
     setState('over');
     saveHi(id, n).then(setHi);
   };
+  useRepaint(state);
   const restart = () => {
     setScore(0);
     setState('ready');
     setNonce(k => k + 1);
   };
   const dir = (side: 'l' | 'r', d: number) => {
+    glog(`${id}: strip ${side} ${d < 0 ? 'up' : d > 0 ? 'down' : 'release'}`);
     held.current[side] = d;
     if (d) ctl.current.dir(side, d);
   };
@@ -226,7 +246,8 @@ function Game({g, id}: {g: Geo; id: GameId}) {
         </>
       )}
       {/* on top of the game, so a tap anywhere on the small screen counts: left half or right half */}
-      <Pressable onPressIn={e => ctl.current.tap(e.nativeEvent.locationX < (scr.w * g.s) / 2 ? -1 : 1)} style={at(g, scr.x, scr.y, scr.w, scr.h)} />
+      <Pressable onPressIn={() => ctl.current.tap(-1)} style={at(g, scr.x, scr.y, scr.w / 2, scr.h)} />
+      <Pressable onPressIn={() => ctl.current.tap(1)} style={at(g, scr.x + scr.w / 2, scr.y, scr.w / 2, scr.h)} />
       <SideStrip g={g} x={6} y={strip.y} w={strip.w} h={strip.h} onDir={d => dir('l', d)} />
       <SideStrip g={g} x={600 - 6 - strip.w} y={strip.y} w={strip.w} h={strip.h} onDir={d => dir('r', d)} />
       <T g={g} x={44} y={600} font={FONT} size={14} color={INK} text={`SCORE ${pad(score, 4)}   HI ${pad(hi, 4)}`} />
@@ -256,16 +277,24 @@ function SnakeGame({g, scr, state, setState, setScore, over, ctl}: GameProps) {
   };
   ctl.current = {
     dir: (_side, d) => go(d < 0 ? 'up' : 'down'),
-    tap: half => go(half < 0 ? 'left' : 'right'),
+    tap: half => {
+      glog(`snake: tap ${half < 0 ? 'left' : 'right'} half, heading ${s.dir}`);
+      go(half < 0 ? 'left' : 'right');
+    },
   };
-  useTicker(state === 'run', snakeTick(s), () =>
-    setS(p => {
-      const n = snakeStep(p);
-      if (n.score !== p.score) setScore(n.score);
-      if (!n.alive) over(n.score);
-      return n;
-    }),
+  useTicker(
+    state === 'run',
+    snakeTick(s),
+    () =>
+      setS(p => {
+        const n = snakeStep(p);
+        if (n.score !== p.score) setScore(n.score);
+        if (!n.alive) over(n.score);
+        return n;
+      }),
+    'snake',
   );
+  useRepaint(s);
   return (
     <>
       <View style={[at(g, scr.x + s.food.x * cell + cell * 0.25, scr.y + s.food.y * cell + cell * 0.25, cell * 0.5, cell * 0.5), {backgroundColor: INK}]} />
@@ -281,6 +310,7 @@ function PongGame({g, scr, state, setState, setScore, over, ctl, held, two}: Gam
   const [s, setS] = useState<PongState>(() => pongNew(true));
   const start = () => state === 'ready' && setState('run');
   ctl.current = {dir: () => start(), tap: () => start()};
+  useRepaint(s);
   useTicker(state === 'run', 120, () =>
     setS(p => {
       const {l, r} = held.current;
@@ -309,12 +339,14 @@ function DinoGame({g, scr, state, setState, setScore, over, ctl}: GameProps) {
   const cell = 5;
   const cols = Math.floor(scr.w / cell);
   const [s, setS] = useState<DinoState>(() => dinoNew(cols));
+  useRepaint(s);
   const up = () => {
+    glog('dino: jump');
     setS(p => dinoJump(p));
     if (state === 'ready') setState('run');
   };
   ctl.current = {dir: (_side, d) => (d < 0 ? up() : setS(p => dinoDrop(p))), tap: () => up()};
-  useTicker(state === 'run', 140, () =>
+  useTicker(state === 'run', 160, () =>
     setS(p => {
       const n = dinoStep(p);
       if (n.score % 10 === 0 || !n.alive) setScore(n.score);

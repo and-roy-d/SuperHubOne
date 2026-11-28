@@ -24,7 +24,7 @@ import {DockPicture, OPENABLE, SHELF_TITLES, USER_ICON_DIR} from './home';
 import {ICONSETS} from './looks/icons';
 import {detectedNomad, lookInfo, LOOKS, nomadLayout, PREVIEWS} from './looks';
 import {buttonPicture} from './looks/icons';
-import {MAX_ROWS, SHELF_KINDS} from './config';
+import {DEFAULT_TITLE, MAX_ROWS, SHELF_KINDS} from './config';
 import type {LookId, ScreenChoice} from './config';
 import {leavePlugin} from './bubble';
 import {setRoute} from './route';
@@ -884,6 +884,12 @@ export function HubSettings(): React.JSX.Element {
             clear={() => setItem(sel, {kind: 'none', label: '', glyph: '+'})}
             openPicker={setPicker}
           />
+        )}
+
+        {ready && (
+          <Card title="Title" note="The top line of the screen, shown as **** TITLE ****.">
+            <NameField value={home.title ?? DEFAULT_TITLE} onSave={v => v !== (home.title ?? DEFAULT_TITLE) && update(c => void (c.home.title = v.slice(0, 24)))} />
+          </Card>
         )}
 
         <Card title="Clock" note={classic ? undefined : 'Digits in this look’s own typeface.'}>

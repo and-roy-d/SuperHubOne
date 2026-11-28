@@ -282,6 +282,8 @@ export interface HomeConfig {
   weekly?: string;
   /** Ready: how many rows of five buttons to show (1 to MAX_ROWS). */
   rows?: number;
+  /** Ready: the title on the top line, shown as **** TITLE ****. */
+  title?: string;
 }
 
 export const LOOK_IDS = ['pencil', 'minimal', 'gamer', 'orbit', 'interface', 'lattice', 'ready'] as const;
@@ -299,6 +301,9 @@ export const HOME_VERSION = 2;
 /** Buttons kept in the settings file: up to three rows of five in Ready, ten in the other looks. */
 export const MAX_DOCK = 15;
 export const MAX_ROWS = 3;
+/** Ready's title line when none is set. */
+export const DEFAULT_TITLE = 'AVIRUP ROY';
+export const readyTitle = (h?: {title?: string} | null) => `**** ${(h?.title ?? DEFAULT_TITLE).trim().toUpperCase()} ****`;
 export const DEFAULT_HOME: HomeConfig = {
   v: HOME_VERSION,
   on: true,
@@ -624,6 +629,7 @@ function normalizeHome(h: any): HomeConfig {
     shelves: DEFAULT_SHELVES.map((def, i) => (Array.isArray(h.shelves) && (SHELF_KINDS as readonly string[]).includes(h.shelves[i]) ? h.shelves[i] : def)),
     ...(typeof h.weekly === 'string' ? {weekly: h.weekly} : {}),
     rows: typeof h.rows === 'number' ? Math.max(1, Math.min(MAX_ROWS, Math.round(h.rows))) : 1,
+    ...(typeof h.title === 'string' ? {title: h.title.slice(0, 24)} : {}),
   };
 }
 

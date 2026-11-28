@@ -325,7 +325,7 @@ function RecentPages({g, S, nomad, thumbs, level, show = true, rows}: {g: Geo; S
 }
 
 // ---------------------------------------------------------------- the page
-export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, onNewNote, onDay, weekly, rows, onGames}: {
+export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, onNewNote, onDay, weekly, rows, onGames, title}: {
   look: DrawnLook;
   nomad: boolean;
   items: DockItem[];
@@ -340,6 +340,8 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   rows?: number;
   /** Ready: open the games screen. */
   onGames?: () => void;
+  /** Ready: the top line, e.g. **** AVIRUP ROY ****. */
+  title?: string;
 }) {
   const ready = look === 'ready';
   const nRows = ready ? rows ?? 1 : undefined;
@@ -376,6 +378,7 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
           {D.texts.map((t: any) => (
             <T g={g} key={t.k} x={t.x} y={t.y} font={t.font} size={t.size} color={t.color} align={t.align} ls={t.ls} text={textFor(t.k, now, level, hour24)} small={t.k === 'time' && ampm ? ampm.toUpperCase() : undefined} />
           ))}
+          {ready && title ? <T g={g} x={300} y={72} font={S.font} size={12} color={S.ink} align="center" text={title} /> : null}
           {calendar}
           {D.blockTime && <BlockTime g={g} S={S} B={D.blockTime} time={time} ampm={ampm.toUpperCase()} />}
           <Battery g={g} S={S} B={D.battery} level={level} />

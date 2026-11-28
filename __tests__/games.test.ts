@@ -35,10 +35,16 @@ describe('dino', () => {
 
 describe('snake', () => {
   test('moves, cannot reverse, dies at the wall', () => {
-    let s = snakeNew(10, fixed(0));
-    s = snakeTurn(s, 'left'); // straight back: ignored
-    s = snakeStep(s, fixed(0));
-    expect(s.body[0]).toEqual({x: 6, y: 5});
+    let s = snakeNew(10, fixed(0.99));
+    s = snakeTurn(s, 'left'); // coiled at the start: any way is fine
+    s = snakeStep(s, fixed(0.99));
+    expect(s.body[0]).toEqual({x: 4, y: 5});
+    s = snakeTurn(s, 'right'); // straight back once moving: ignored
+    s = snakeStep(s, fixed(0.99));
+    expect(s.body[0]).toEqual({x: 3, y: 5});
+    s = snakeTurn(s, 'down');
+    s = snakeStep(s, fixed(0.99));
+    expect(s.body[0]).toEqual({x: 3, y: 6});
     for (let i = 0; i < 10; i++) s = snakeStep(s, fixed(0));
     expect(s.alive).toBe(false);
   });
