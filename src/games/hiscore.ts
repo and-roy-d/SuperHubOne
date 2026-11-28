@@ -5,7 +5,7 @@ import {cacheDir} from '../paths';
 
 const {DashboardNative} = NativeModules;
 
-export type GameId = 'dino' | 'snake' | 'pong';
+export type GameId = 'dino' | 'snake' | 'pong' | 'life';
 let cache: Partial<Record<GameId, number>> | null = null;
 
 async function file() {

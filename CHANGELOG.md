@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 (28 November 2026)
+
+- **Life.** Conway's Game of Life joins the games menu (and the Game choice for a home button): a 40 x 40 board that starts from a random board, the Gosper glider gun, the acorn or the R-pentomino. Tap the small screen to run or pause; the side strips make it faster or slower; the pattern button chooses the start and begins again.
+
 ## 1.1.1 (28 November 2026)
 
 - **Your own title.** Ready's top line is now **** AVIRUP ROY **** (Settings → Title to change it), on the home screen and the games screen.

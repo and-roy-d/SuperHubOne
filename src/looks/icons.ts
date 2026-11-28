@@ -285,6 +285,7 @@ const READY: Record<string, any> = {
   'work': require('../../assets/looks/ready/icons/work.png'),
   'workout': require('../../assets/looks/ready/icons/workout.png'),
   'dino': require('../../assets/looks/ready/icons/dino.png'),
+  'life': require('../../assets/looks/ready/icons/life.png'),
   'pong': require('../../assets/looks/ready/icons/pong.png'),
   'snake': require('../../assets/looks/ready/icons/snake.png'),
 };

@@ -14,7 +14,10 @@ import {at, Geo, T} from '../looks/drawn';
 import SPEC_JSON from '../looks/spec.json';
 import {loadHi, saveHi, GameId} from './hiscore';
 import {glog, repaint, tickMeter} from './glog';
-import {Dir, DINO, dinoDrop, dinoJump, dinoNew, dinoStep, DinoState, PONG, pongNew, pongStep, PongState, snakeNew, snakeStep, snakeTick, snakeTurn, SnakeState} from './logic';
+import {
+  Dir, DINO, dinoDrop, dinoJump, dinoNew, dinoStep, DinoState, LIFE_PATTERNS, LifePattern, lifeNew, lifeRows, lifeStep, LifeState,
+  PONG, pongNew, pongStep, PongState, snakeNew, snakeStep, snakeTick, snakeTurn, SnakeState,
+} from './logic';
 
 const R: any = (SPEC_JSON as any).ready;
 const INK: string = R.ink, MID: string = R.mid, SCREEN: string = R.screen, FONT: string = R.font;
@@ -155,6 +158,7 @@ const GAMES: {id: GameId; name: string; how: string}[] = [
   {id: 'snake', name: 'SNAKE', how: 'SIDE STRIPS: UP/DOWN. TAP LEFT OR RIGHT HALF: TURN.'},
   {id: 'pong', name: 'PONG', how: 'HOLD A SIDE STRIP TO MOVE YOUR PADDLE.'},
   {id: 'dino', name: 'DINO', how: 'UP OR TAP: JUMP. DOWN: DROP.'},
+  {id: 'life', name: 'LIFE', how: 'TAP: RUN OR PAUSE. STRIPS: FASTER/SLOWER.'},
 ];
 
 export function GameScreen({start, onClose, title = '**** SUPERHUBONE 64 ****'}: {start?: GameId | null; onClose: () => void; title?: string}) {
@@ -192,13 +196,13 @@ function Menu({g, onPick}: {g: Geo; onPick: (id: GameId) => void}) {
       <T g={g} x={80} y={170} font={FONT} size={14} color={SCREEN} text={'"GAMES"'} />
       {GAMES.map((m, i) => (
         <React.Fragment key={m.id}>
-          <T g={g} x={44} y={230 + i * 90} font={FONT} size={22} color={INK} text={`${i + 1}  "${m.name}"`.padEnd(14, ' ') + `HI ${pad(hi[m.id] ?? 0, 4)}`} onPress={() => onPick(m.id)} />
-          <T g={g} x={84} y={256 + i * 90} font={FONT} size={9} color={MID} text={m.how} />
+          <T g={g} x={44} y={226 + i * 78} font={FONT} size={22} color={INK} text={`${i + 1}  "${m.name}"`.padEnd(14, ' ') + (m.id === 'life' ? '' : `HI ${pad(hi[m.id] ?? 0, 4)}`)} onPress={() => onPick(m.id)} />
+          <T g={g} x={84} y={250 + i * 78} font={FONT} size={9} color={MID} text={m.id === 'life' ? 'CONWAY\'S GAME OF LIFE. TAP: RUN OR PAUSE.' : m.how} />
         </React.Fragment>
       ))}
-      <T g={g} x={44} y={520} font={FONT} size={12} color={INK} text="READY." />
-      <View style={[at(g, 44, 530, 12, 13), {backgroundColor: INK}]} />
-      <T g={g} x={44} y={600} w={512} font={FONT} size={9} color={MID} text="TAP A GAME TO LOAD IT." />
+      <T g={g} x={44} y={560} font={FONT} size={12} color={INK} text="READY." />
+      <View style={[at(g, 44, 570, 12, 13), {backgroundColor: INK}]} />
+      <T g={g} x={44} y={620} w={512} font={FONT} size={9} color={MID} text="TAP A GAME TO LOAD IT." />
     </>
   );
 }
@@ -207,13 +211,15 @@ function Menu({g, onPick}: {g: Geo; onPick: (id: GameId) => void}) {
 function Game({g, id}: {g: Geo; id: GameId}) {
   const name = GAMES.find(m => m.id === id)!.name;
   // the small screen: square for Snake, wide for Pong and Dino
-  const scr = id === 'snake' ? {x: 100, y: 150, w: 400, h: 400} : id === 'pong' ? {x: 80, y: 200, w: 440, h: 300} : {x: 80, y: 240, w: 440, h: 200};
+  const scr = id === 'snake' || id === 'life' ? {x: 100, y: 150, w: 400, h: 400} : id === 'pong' ? {x: 80, y: 200, w: 440, h: 300} : {x: 80, y: 240, w: 440, h: 200};
   const strip = {y: 150, h: 400, w: 56};
   const [hi, setHi] = useState(0);
   const [score, setScore] = useState(0);
   const [state, setState] = useState<'ready' | 'run' | 'over'>('ready');
   const [nonce, setNonce] = useState(0);
   const [two, setTwo] = useState(false);
+  const [pattern, setPattern] = useState<LifePattern>('RANDOM');
+  const [status, setStatus] = useState('');
   const held = useRef<Held>({l: 0, r: 0});
   const ctl = useRef<{dir: (side: 'l' | 'r', d: number) => void; tap: (half: -1 | 1) => void}>({dir: () => {}, tap: () => {}});
   useEffect(() => void loadHi().then(x => setHi(x[id] ?? 0)), [id]);
@@ -239,10 +245,11 @@ function Game({g, id}: {g: Geo; id: GameId}) {
       {id === 'snake' && <SnakeGame key={nonce} g={g} scr={scr} state={state} setState={setState} setScore={setScore} over={over} ctl={ctl} />}
       {id === 'pong' && <PongGame key={nonce} g={g} scr={scr} state={state} setState={setState} setScore={setScore} over={over} ctl={ctl} held={held} two={two} />}
       {id === 'dino' && <DinoGame key={nonce} g={g} scr={scr} state={state} setState={setState} setScore={setScore} over={over} ctl={ctl} />}
+      {id === 'life' && <LifeGame key={nonce} g={g} scr={scr} state={state} setState={setState} setScore={setScore} over={over} ctl={ctl} pattern={pattern} setStatus={setStatus} />}
       {state !== 'run' && (
         <>
           <View style={[at(g, scr.x + scr.w / 2 - 150, scr.y + scr.h / 2 - 22, 300, 40), {backgroundColor: SCREEN, borderWidth: 2 * g.s, borderColor: INK}]} />
-          <T g={g} x={scr.x + scr.w / 2} y={scr.y + scr.h / 2 + 4} w={300} font={FONT} size={12} color={INK} align="center" text={state === 'over' ? '?GAME OVER ERROR' : 'TOUCH TO START'} />
+          <T g={g} x={scr.x + scr.w / 2} y={scr.y + scr.h / 2 + 4} w={300} font={FONT} size={12} color={INK} align="center" text={state === 'over' ? '?GAME OVER ERROR' : id === 'life' ? 'TOUCH TO RUN' : 'TOUCH TO START'} />
         </>
       )}
       {/* on top of the game, so a tap anywhere on the small screen counts: left half or right half */}
@@ -250,8 +257,21 @@ function Game({g, id}: {g: Geo; id: GameId}) {
       <Pressable onPressIn={() => ctl.current.tap(1)} style={at(g, scr.x + scr.w / 2, scr.y, scr.w / 2, scr.h)} />
       <SideStrip g={g} x={6} y={strip.y} w={strip.w} h={strip.h} onDir={d => dir('l', d)} />
       <SideStrip g={g} x={600 - 6 - strip.w} y={strip.y} w={strip.w} h={strip.h} onDir={d => dir('r', d)} />
-      <T g={g} x={44} y={600} font={FONT} size={14} color={INK} text={`SCORE ${pad(score, 4)}   HI ${pad(hi, 4)}`} />
+      <T g={g} x={44} y={600} font={FONT} size={14} color={INK} text={id === 'life' ? status || 'GEN 0000' : `SCORE ${pad(score, 4)}   HI ${pad(hi, 4)}`} />
       <Btn g={g} x={44} y={640} w={150} text="RESTART" onPress={restart} />
+      {id === 'life' && (
+        <Btn
+          g={g}
+          x={214}
+          y={640}
+          w={240}
+          text={pattern}
+          onPress={() => {
+            setPattern(p => LIFE_PATTERNS[(LIFE_PATTERNS.indexOf(p) + 1) % LIFE_PATTERNS.length]);
+            restart();
+          }}
+        />
+      )}
       {id === 'pong' && <Btn g={g} x={214} y={640} w={150} text={two ? '2 PLAYERS' : '1 PLAYER'} on={two} onPress={() => (setTwo(t => !t), restart())} />}
       <T g={g} x={44} y={720} w={512} font={FONT} size={9} color={MID} text={GAMES.find(m => m.id === id)!.how} />
     </>
@@ -355,4 +375,22 @@ function DinoGame({g, scr, state, setState, setScore, over, ctl}: GameProps) {
     }),
   );
   return <DinoWorld g={g} x={scr.x} y={scr.y} w={scr.w} h={scr.h} cell={cell} s={s} />;
+}
+
+const LIFE_SPEEDS = [1000, 600, 400, 250];
+
+/** Conway's Game of Life on a 40 x 40 board. No player: tap to run or pause, strips change the speed. */
+function LifeGame({g, scr, state, setState, ctl, pattern, setStatus}: GameProps & {pattern: LifePattern; setStatus: (t: string) => void}) {
+  const N = 40, cell = scr.w / N;
+  const wrap = pattern !== 'GLIDER GUN'; // the gun's gliders leave at the edge instead of coming round
+  const [s, setS] = useState<LifeState>(() => lifeNew(N, pattern));
+  const [speed, setSpeed] = useState(2);
+  ctl.current = {
+    dir: (_side, d) => setSpeed(v => Math.max(0, Math.min(LIFE_SPEEDS.length - 1, v - d))),
+    tap: () => setState(state === 'run' ? 'ready' : 'run'),
+  };
+  useEffect(() => setStatus(`GEN ${pad(s.gen, 4)} POP ${pad(s.pop, 4)} SPEED ${speed + 1}`), [s, speed]); // eslint-disable-line react-hooks/exhaustive-deps
+  useTicker(state === 'run', LIFE_SPEEDS[speed], () => setS(p => lifeStep(p, wrap)), 'life');
+  useRepaint(s);
+  return <Pixels g={g} x={scr.x} y={scr.y} cell={cell} rows={lifeRows(s)} />;
 }

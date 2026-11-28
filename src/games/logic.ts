@@ -145,3 +145,75 @@ export function pongStep(s: PongState, lMove: number, rMove: number | null): Pon
   }
   return {...s, bx, by, vx, vy, l, r};
 }
+
+// ---------------------------------------------------------------- Life (Conway): no player, just watch
+export type LifeState = {n: number; cells: Uint8Array; gen: number; pop: number};
+export const LIFE_PATTERNS = ['RANDOM', 'GLIDER GUN', 'ACORN', 'R-PENTOMINO'] as const;
+export type LifePattern = (typeof LIFE_PATTERNS)[number];
+
+const SHAPES: Record<Exclude<LifePattern, 'RANDOM'>, string[]> = {
+  'GLIDER GUN': [
+    '........................#...........',
+    '......................#.#...........',
+    '............##......##............##',
+    '...........#...#....##............##',
+    '##........#.....#...##..............',
+    '##........#...#.##....#.#...........',
+    '..........#.....#.......#...........',
+    '...........#...#....................',
+    '............##......................',
+  ],
+  ACORN: ['.#.....', '...#...', '##..###'],
+  'R-PENTOMINO': ['.##', '##.', '.#.'],
+};
+
+export function lifeNew(n: number, pattern: LifePattern = 'RANDOM', rng: Rng = Math.random): LifeState {
+  const cells = new Uint8Array(n * n);
+  if (pattern === 'RANDOM') for (let i = 0; i < cells.length; i++) cells[i] = rng() < 0.3 ? 1 : 0;
+  else {
+    const rows = SHAPES[pattern];
+    const x0 = pattern === 'GLIDER GUN' ? 1 : Math.floor((n - rows[0].length) / 2);
+    const y0 = pattern === 'GLIDER GUN' ? 1 : Math.floor((n - rows.length) / 2);
+    rows.forEach((r, j) => [...r].forEach((c, i) => c === '#' && (cells[(y0 + j) * n + x0 + i] = 1)));
+  }
+  return {n, cells, gen: 0, pop: cells.reduce((a, b) => a + b, 0)};
+}
+
+/** One generation. The glider gun runs on a board with walls (its gliders leave at the edge);
+ *  the others wrap round, so the board is a torus. */
+export function lifeStep(s: LifeState, wrap = true): LifeState {
+  const {n, cells} = s;
+  const out = new Uint8Array(n * n);
+  let pop = 0;
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      let k = 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          let xx = x + dx, yy = y + dy;
+          if (wrap) {
+            xx = (xx + n) % n;
+            yy = (yy + n) % n;
+          } else if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
+          k += cells[yy * n + xx];
+        }
+      const live = cells[y * n + x] ? k === 2 || k === 3 : k === 3;
+      if (live) {
+        out[y * n + x] = 1;
+        pop++;
+      }
+    }
+  return {n, cells: out, gen: s.gen + 1, pop};
+}
+
+/** The board as text rows ('#' = alive), for drawing a row's runs of live cells at once. */
+export function lifeRows(s: LifeState): string[] {
+  const rows: string[] = [];
+  for (let y = 0; y < s.n; y++) {
+    let r = '';
+    for (let x = 0; x < s.n; x++) r += s.cells[y * s.n + x] ? '#' : '.';
+    rows.push(r);
+  }
+  return rows;
+}

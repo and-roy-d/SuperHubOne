@@ -67,3 +67,34 @@ describe('pong', () => {
     expect(PONG.win).toBe(7);
   });
 });
+
+describe('life', () => {
+  const {lifeNew, lifeStep, lifeRows} = require('../src/games/logic');
+  const from = (rows: string[]) => {
+    const n = rows.length;
+    const s = lifeNew(n, 'RANDOM', () => 1); // empty
+    rows.forEach((r: string, j: number) => [...r].forEach((c, i) => (s.cells[j * n + i] = c === '#' ? 1 : 0)));
+    return s;
+  };
+  test('a blinker flips and flips back; a block stays', () => {
+    const b = from(['.....', '..#..', '..#..', '..#..', '.....']);
+    expect(lifeRows(lifeStep(b))).toEqual(['.....', '.....', '.###.', '.....', '.....']);
+    expect(lifeRows(lifeStep(lifeStep(b)))).toEqual(lifeRows(b));
+    const k = from(['....', '.##.', '.##.', '....']);
+    expect(lifeRows(lifeStep(k))).toEqual(lifeRows(k));
+  });
+  test('a glider moves one cell down and right every 4 generations', () => {
+    let g = from(['.#......', '..#.....', '###.....', '........', '........', '........', '........', '........']);
+    for (let i = 0; i < 4; i++) g = lifeStep(g);
+    expect(lifeRows(g).slice(0, 4)).toEqual(['........', '..#.....', '...#....', '.###....']);
+    expect(g.pop).toBe(5);
+  });
+  test('the glider gun makes a glider within 30 generations and keeps going', () => {
+    let s = lifeNew(40, 'GLIDER GUN');
+    const p0 = s.pop;
+    for (let i = 0; i < 30; i++) s = lifeStep(s, false);
+    expect(s.pop).toBeGreaterThan(p0);
+    for (let i = 0; i < 120; i++) s = lifeStep(s, false);
+    expect(s.pop).toBeGreaterThan(p0);
+  });
+});

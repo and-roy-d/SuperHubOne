@@ -125,6 +125,7 @@ const GAME_CHOICES = [
   {v: 'snake', label: 'Snake', icon: 'snake'},
   {v: 'pong', label: 'Pong', icon: 'pong'},
   {v: 'dino', label: 'Dino', icon: 'dino'},
+  {v: 'life', label: 'Life', icon: 'life'},
 ] as const;
 
 function describe(d: DockItem): string {

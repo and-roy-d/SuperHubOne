@@ -242,8 +242,8 @@ export type DockItem = (
   | {kind: 'today'; label: string; glyph: string; root: string}
   /** The most recently changed note, PDF or EPUB in a folder: for a folder another app drops files into. */
   | {kind: 'newest'; label: string; glyph: string; root: string}
-  /** One of the mini-games (Snake, Pong, Dino) on its own small screen. */
-  | {kind: 'game'; label: string; glyph: string; game: 'snake' | 'pong' | 'dino'}
+  /** One of the mini-games (Snake, Pong, Dino, Life) on its own small screen. */
+  | {kind: 'game'; label: string; glyph: string; game: 'snake' | 'pong' | 'dino' | 'life'}
   /** Make a new notebook in `folder` (named like the Supernote does: YYYYMMDD_HHMMSS) and open it.
    *  `template` is a system template name or a template image path; `recognition` = real-time
    *  recognition notebook. doc = a typed document (.doc) in the Supernote's document editor instead. ask (default
