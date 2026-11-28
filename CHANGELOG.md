@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 (28 November 2026)
+
+- **Start screen.** When SuperHubOne first loads, Ready shows a C64-style start screen with your title, how many notes you have (counted in the background, at most once a day) and the free storage. Tap to skip; Settings → Title → Start screen turns it off.
+- **LOAD"$",8 lists a folder.** Tap it on the home screen: Note as a C64 disk directory, newest first, with sizes in 254-byte blocks and the free blocks. Tap a folder to go in, a file to open it; UP, PREV and NEXT.
+- **Day, week and year bars** under Ready's clock.
+- **Pixel icons.** Settings → a button → Draw a pixel icon: draw a 20 × 20 icon with the pen or a finger. It is kept in the settings file and drawn in every look.
+- **A small Life on the home screen**, in the space under READY.: one generation each time the home screen opens, still in between; it starts again when it dies out or stops changing. Tap it for the full-screen Life.
+
 ## 1.3.0 (28 November 2026)
 
 - **A hollow week dot makes that week's note**, in the weekly-notes folder, on the To Do List 2 Matrix page (MyStyle/To Do List 2 Matrix A5X2.png; `home.weeklyTemplate` in the settings file chooses another), named by the week's Monday and ISO week number: `20261123_Week48`.

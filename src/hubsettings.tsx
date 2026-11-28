@@ -24,6 +24,7 @@ import {DockPicture, OPENABLE, SHELF_TITLES, USER_ICON_DIR} from './home';
 import {ICONSETS} from './looks/icons';
 import {detectedNomad, lookInfo, LOOKS, nomadLayout, PREVIEWS} from './looks';
 import {buttonPicture} from './looks/icons';
+import {isPixelIcon, PixelIcon, PixelIconEditor} from './pixicon';
 import {DEFAULT_TITLE, MAX_ROWS, SHELF_KINDS} from './config';
 import type {LookId, ScreenChoice} from './config';
 import {leavePlugin} from './bubble';
@@ -310,7 +311,7 @@ function Backups({cfg, onLoad, onClose}: {cfg: DashboardConfig; onLoad: (c: Dash
 }
 
 // ---- one home button ---------------------------------------------------------------
-type Picker = {kind: 'folder' | 'file' | 'today' | 'newest' | 'create' | 'createdoc' | 'app' | 'favourite-file' | 'favourite-folder' | 'scan-folder' | 'weekly'} | {kind: 'backups'} | null;
+type Picker = {kind: 'folder' | 'file' | 'today' | 'newest' | 'create' | 'createdoc' | 'app' | 'favourite-file' | 'favourite-folder' | 'scan-folder' | 'weekly' | 'pixel'} | {kind: 'backups'} | null;
 
 function NameField({value, onSave}: {value: string; onSave: (v: string) => void}) {
   const [t, setT] = useState(value);
@@ -438,6 +439,7 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons, loo
       <Text style={st.label}>Picture</Text>
       <View style={st.row}>
         <Btn label={pics ? 'Hide pictures' : 'Choose a picture'} onPress={() => setPics(p => !p)} />
+        <Btn label="Draw a pixel icon" onPress={() => openPicker({kind: 'pixel'})} />
       </View>
       {pics && (
         <>
@@ -530,6 +532,12 @@ function NewNoteOptions({d, setItem}: {d: Extract<DockItem, {kind: 'create'}>; s
 /** Pencil sketch and Minimal draw their own; the drawn looks show their icon on white in a thin frame. */
 function LookPicture({look, d, size}: {look: LookId; d: DockItem; size: number}) {
   if (look === 'pencil' || look === 'minimal') return <DockPicture d={d} size={size} look={look} />;
+  if (isPixelIcon(d.icon))
+    return (
+      <View style={{width: size, height: size, borderRadius: 14, borderWidth: 1.5, borderColor: '#c8c8c8', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff'}}>
+        <PixelIcon icon={d.icon} size={size * 0.62} />
+      </View>
+    );
   const {src, own} = buttonPicture(look, d.icon);
   return (
     <View style={{width: size, height: size, borderRadius: 14, borderWidth: 1.5, borderColor: '#c8c8c8', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff', overflow: 'hidden'}}>
@@ -760,6 +768,17 @@ export function HubSettings(): React.JSX.Element {
           }}
         />
       );
+    if (picker.kind === 'pixel')
+      return (
+        <PixelIconEditor
+          icon={isPixelIcon(cur?.icon) ? cur?.icon : undefined}
+          onCancel={close}
+          onSave={icon => {
+            if (cur) setItem(sel, {...cur, icon});
+            close();
+          }}
+        />
+      );
     if (picker.kind === 'app')
       return (
         <AppPicker
@@ -873,6 +892,8 @@ export function HubSettings(): React.JSX.Element {
         {ready && (
           <Card title="Title" note="The top line of the screen, shown as **** TITLE ****.">
             <NameField value={home.title ?? DEFAULT_TITLE} onSave={v => v !== (home.title ?? DEFAULT_TITLE) && update(c => void (c.home.title = v.slice(0, 24)))} />
+            <Text style={[st.label, {marginTop: 14}]}>Start screen</Text>
+            <Choice options={[{v: 'on', label: 'Show when SuperHubOne starts'}, {v: 'off', label: 'Skip'}]} value={home.boot === false ? 'off' : 'on'} onChange={v => update(c => void (v === 'off' ? (c.home.boot = false) : delete c.home.boot))} />
           </Card>
         )}
 

@@ -15,6 +15,7 @@ import {cacheDir} from './paths';
 import {setRoute} from './route';
 import {leavePlugin} from './bubble';
 import {rowMonday, weekKey, Weekly} from './weekly';
+import {isPixelIcon, PixelIcon} from './pixicon';
 import {buttonPicture} from './looks/icons';
 import type {LookId, ShelfKind} from './config';
 export type {ShelfKind};
@@ -261,6 +262,12 @@ export function pressDock(d: DockItem, onBlock: (b: string) => void, onNewNote?:
 
 /** A button's picture in Pencil sketch (the sketch alone) or Minimal (a line icon on a soft tile). */
 export function DockPicture({d, size, look = 'minimal'}: {d: DockItem; size: number; look?: LookId}) {
+  if (isPixelIcon(d.icon))
+    return (
+      <View style={{width: size, height: size, alignItems: 'center', justifyContent: 'center'}}>
+        <PixelIcon icon={d.icon} size={size * (look === 'pencil' ? 0.8 : 0.6)} color={INK} />
+      </View>
+    );
   const {src, own} = buttonPicture(look, d.icon);
   if (look === 'pencil') {
     if (src) return <Image source={src} style={{width: size, height: size}} resizeMode="contain" fadeDuration={0} />;

@@ -19,6 +19,10 @@ import {blockMatches, CONTROLS, Dock, FavouritesPage, HomeClock, openToday, Penc
 import {ConsoleHome} from './src/console';
 import {DrawnHome, DrawnLook} from './src/looks/drawn';
 import {LifeScreen} from './src/games/life';
+import {BootScreen, ListScreen} from './src/ready/extras';
+
+// the start screen shows once each time the plugin is loaded
+let booted = false;
 import {lookInfo, nomadLayout} from './src/looks';
 import {registerLookFonts} from './src/fonts/register';
 import {HeaderIcon} from './src/headericon';
@@ -76,6 +80,9 @@ function DashboardScreen(): React.JSX.Element {
   const [newNote, setNewNote] = useState<Extract<DockItem, {kind: 'create'}> | null>(null);
   // the Game of Life, full screen
   const [life, setLife] = useState(false);
+  const [list, setList] = useState(false);
+  const [boot, setBoot] = useState(false);
+  const openList = useCallback(() => setList(true), []);
   const openLife = useCallback(() => {
     void registerLookFonts('ready'); // drawn in Ready's 8-bit font, whatever the look
     setLife(true);
@@ -110,6 +117,10 @@ function DashboardScreen(): React.JSX.Element {
         setFocus(null);
         setPage(null);
         setNewNote(null);
+        setLife(false);
+        setList(false);
+        if (!booted && c.home.look === 'ready' && c.home.boot !== false) setBoot(true);
+        booted = true;
         setNonce(n => n + 1);
         // Keep the shared title cache fresh for Search even when no Contents block
         // is shown: re-read notes modified since the last watermark. Deferred so it
@@ -237,7 +248,9 @@ function DashboardScreen(): React.JSX.Element {
   const favPaths: string[] = (cfg?.zones.find(z => z.type === 'favourites') as any)?.paths ?? [];
 
   if (newNote) return <NewNoteScreen d={newNote} onClose={() => setNewNote(null)} />;
+  if (boot && cfg) return <BootScreen title={readyTitle(cfg.home)} onDone={() => setBoot(false)} />;
   if (life) return <LifeScreen onClose={() => setLife(false)} />;
+  if (list) return <ListScreen start="/storage/emulated/0/Note" onClose={() => setList(false)} />;
 
   const look = home?.look ?? 'minimal';
   const info = lookInfo(look);
@@ -250,7 +263,7 @@ function DashboardScreen(): React.JSX.Element {
     return <ConsoleHome items={home.dock.slice(0, info.slots)} labels={home.labels !== false} hour24={home.hour24} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} />;
   if (cfg && home && !page && !focused && info.renderer === 'drawn')
     return (
-      <DrawnHome look={look as DrawnLook} nomad={nomad} items={look === 'ready' ? home.dock.slice(0, (home.rows ?? 1) * 5) : home.dock.slice(0, info.slots)} hour24={home.hour24} recent={home.recent > 0} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} onDay={dayTap} weekly={weekly} rows={home.rows ?? 1} onLife={openLife} title={readyTitle(home)} />
+      <DrawnHome look={look as DrawnLook} nomad={nomad} items={look === 'ready' ? home.dock.slice(0, (home.rows ?? 1) * 5) : home.dock.slice(0, info.slots)} hour24={home.hour24} recent={home.recent > 0} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} onDay={dayTap} weekly={weekly} rows={home.rows ?? 1} onLife={openLife} onList={openList} title={readyTitle(home)} />
     );
 
   return (

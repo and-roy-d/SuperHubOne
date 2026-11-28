@@ -286,6 +286,8 @@ export interface HomeConfig {
   rows?: number;
   /** Ready: the title on the top line, shown as **** TITLE ****. */
   title?: string;
+  /** Ready: show the C64-style start screen when the plugin first opens (default on). */
+  boot?: boolean;
 }
 
 export const LOOK_IDS = ['pencil', 'minimal', 'gamer', 'orbit', 'interface', 'lattice', 'ready'] as const;
@@ -634,6 +636,7 @@ function normalizeHome(h: any): HomeConfig {
     ...(typeof h.weeklyTemplate === 'string' && h.weeklyTemplate ? {weeklyTemplate: h.weeklyTemplate} : {}),
     rows: typeof h.rows === 'number' ? Math.max(1, Math.min(MAX_ROWS, Math.round(h.rows))) : 1,
     ...(typeof h.title === 'string' ? {title: h.title.slice(0, 24)} : {}),
+    ...(h.boot === false ? {boot: false} : {}),
   };
 }
 

@@ -18,6 +18,8 @@ import {ago, CONTROLS, DAYS, isoWeek, monthCells, MONTHS, pressDock, ThumbFace, 
 import {openFile} from '../open';
 import {noteTitle} from '../scanner';
 import {buttonPicture} from './icons';
+import {isPixelIcon, PixelIcon} from '../pixicon';
+import {MiniLife, ProgressBars} from '../ready/extras';
 import {FONT_METRICS} from './fontmetrics';
 import {ARC, BG} from './parts';
 import SPEC_JSON from './spec.json';
@@ -242,7 +244,11 @@ function Buttons({g, look, S, nomad, items, onBlock, onNewNote, rows}: {
         return (
           <React.Fragment key={i}>
             {rows ? <View style={[at(g, cx - fw / 2, icy - fw / 2, fw, fw), {borderWidth: 4 * P.s * g.s, borderColor: S.mid}]} /> : null}
-            {src ? (
+            {isPixelIcon(d.icon) ? (
+              <View style={at(g, cx - isz / 2, icy - isz / 2, isz, isz)}>
+                <PixelIcon icon={d.icon} size={isz * g.s} color={S.ink} />
+              </View>
+            ) : src ? (
               <Image source={src} style={at(g, cx - isz / 2, icy - isz / 2, isz, isz)} resizeMode="contain" fadeDuration={0} />
             ) : (
               <T g={g} x={cx} y={icy + B.empty.size * 0.35 * P.s} w={isz * 2} font={B.empty.font} size={B.empty.size * P.s} color={B.empty.color} align="center" text={d.kind === 'none' ? '+' : d.glyph} />
@@ -287,7 +293,10 @@ function Hearts({g, x, y, level, charging, color, cell = 2.4, gap = 6}: {g: Geo;
   return <>{out}</>;
 }
 
-function RecentPages({g, S, nomad, thumbs, level, charging, show = true, rows, onLife}: {g: Geo; S: any; nomad: boolean; thumbs: Thumbs; level: number | null; charging?: boolean; show?: boolean; rows?: number; onLife?: () => void}) {
+function RecentPages({g, S, nomad, thumbs, level, charging, show = true, rows, onLife, onList, nonce = 0}: {
+  g: Geo; S: any; nomad: boolean; thumbs: Thumbs; level: number | null; charging?: boolean; show?: boolean; rows?: number;
+  onLife?: () => void; onList?: () => void; nonce?: number;
+}) {
   const R = S.recent;
   let list = thumbs ?? [];
   if (R.frame === 'list') {
@@ -303,7 +312,7 @@ function RecentPages({g, S, nomad, thumbs, level, charging, show = true, rows, o
       <>
         {show && (
           <>
-            <T g={g} x={R.x} y={y0} font={P} size={12} color={fg} text={'LOAD"$",8'} />
+            <T g={g} x={R.x} y={y0} font={P} size={12} color={fg} text={'LOAD"$",8'} onPress={onList} />
             <View style={[at(g, 68, y0 + 14, 216, 15), {backgroundColor: fg}]} />
             <T g={g} x={R.x} y={y0 + 27} font={P} size={12} color={fg} text="0" />
             <T g={g} x={70} y={y0 + 27} font={P} size={12} color={S.screen} text={'"RECENT PAGES"'} />
@@ -319,6 +328,8 @@ function RecentPages({g, S, nomad, thumbs, level, charging, show = true, rows, o
         <View style={[at(g, R.x, yb + 30, 12, 13), {backgroundColor: fg}]} />
         {/* READY. and the cursor open the Game of Life */}
         {onLife && <TouchableOpacity activeOpacity={0.6} onPress={onLife} hitSlop={{top: 8, bottom: 8, left: 8, right: 8}} style={at(g, R.x - 6, yb + 6, 110, 42)} />}
+        {/* a small Life in the space that is left: one generation each time the home screen opens */}
+        {LIST_END - (yb + 62) >= 36 && <MiniLife g={g} x={R.x} y={yb + 62} w={512} h={LIST_END - (yb + 62)} cell={6} nonce={nonce} onPress={onLife} />}
       </>
     );
   }
@@ -360,7 +371,7 @@ function RecentPages({g, S, nomad, thumbs, level, charging, show = true, rows, o
 }
 
 // ---------------------------------------------------------------- the page
-export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, onNewNote, onDay, weekly, rows, onLife, title}: {
+export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, onNewNote, onDay, weekly, rows, onLife, onList, title}: {
   look: DrawnLook;
   nomad: boolean;
   items: DockItem[];
@@ -375,6 +386,8 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   rows?: number;
   /** Ready: open the Game of Life (tap READY. at the bottom). */
   onLife?: () => void;
+  /** Ready: open the disk listing (tap LOAD"$",8). */
+  onList?: () => void;
   /** Ready: the top line, e.g. **** AVIRUP ROY ****. */
   title?: string;
 }) {
@@ -397,8 +410,8 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   const buttons = useMemo(() => <Buttons g={g} look={look} S={S} nomad={nomad} items={items} onBlock={onBlock} onNewNote={onNewNote} rows={nRows} />, [g, look, nomad, items, onBlock, onNewNote, nRows]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ready's listing also carries the battery, so it stays (battery line only) when recent pages are off
   const recentPages = useMemo(
-    () => (recent || S.recent.frame === 'list' ? <RecentPages g={g} S={S} nomad={nomad} thumbs={thumbs} level={level} charging={charging} show={recent} rows={nRows} onLife={onLife} /> : null),
-    [g, look, nomad, recent, thumbs, level, charging, nRows, onLife], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (recent || S.recent.frame === 'list' ? <RecentPages g={g} S={S} nomad={nomad} thumbs={thumbs} level={level} charging={charging} show={recent} rows={nRows} onLife={onLife} onList={onList} nonce={nonce} /> : null),
+    [g, look, nomad, recent, thumbs, level, charging, nRows, onLife, onList, nonce], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   return (
@@ -415,6 +428,7 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
             <T g={g} key={t.k} x={t.x} y={t.y} font={t.font} size={t.size} color={t.color} align={t.align} ls={t.ls} text={textFor(t.k, now, level, hour24)} small={t.k === 'time' && ampm ? ampm.toUpperCase() : undefined} />
           ))}
           {ready && title ? <T g={g} x={300} y={72} font={S.font} size={12} color={S.ink} align="center" text={title} /> : null}
+          {ready && <ProgressBars g={g} x={44} y={240} now={now} />}
           {calendar}
           {D.blockTime && <BlockTime g={g} S={S} B={D.blockTime} time={time} ampm={ampm.toUpperCase()} />}
           <Battery g={g} S={S} B={D.battery} level={level} />
