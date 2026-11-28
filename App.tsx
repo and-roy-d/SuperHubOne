@@ -231,7 +231,7 @@ function DashboardScreen(): React.JSX.Element {
   const onDay = useCallback((d: Date) => void (dayRoot && openToday(dayRoot, d)), [dayRoot]);
   // A dot beside each calendar week opens that week's weekly note (home.weekly: folder; '' = off).
   const weeklyRoot = home ? (home.weekly === undefined ? DEFAULT_WEEKLY_ROOT : home.weekly || null) : null;
-  const weekly = useWeekNotes(weeklyRoot, nonce);
+  const weekly = useWeekNotes(weeklyRoot, nonce, home?.weeklyTemplate);
   const focused = cfg && focus !== null ? cfg.zones[focus] : undefined;
   const starFolders = (cfg?.zones.find(z => z.type === 'stars') as any)?.folders ?? [];
   const favPaths: string[] = (cfg?.zones.find(z => z.type === 'favourites') as any)?.paths ?? [];

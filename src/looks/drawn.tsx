@@ -21,7 +21,7 @@ import {buttonPicture} from './icons';
 import {FONT_METRICS} from './fontmetrics';
 import {ARC, BG} from './parts';
 import SPEC_JSON from './spec.json';
-import {rowMonday, weekKey, Weekly} from '../weekly';
+import {isoWeekOf, rowMonday, weekKey, Weekly} from '../weekly';
 
 const SPEC: any = SPEC_JSON;
 const DIGITS: Record<string, string[]> = SPEC._digits;
@@ -122,6 +122,12 @@ function Calendar({g, S, D, now, onDay, weekly}: {g: Geo; S: any; D: any; now: D
     return (
       <>
         <T g={g} x={C.head.x} y={C.head.y} font={P} size={12} color={S.ink} align="center" text={textFor('monthYearU', now, null, true)} />
+        {/* ISO week numbers, in grey, left of the week dots */}
+        {monthCells(now)
+          .filter((c, i, a) => i === 0 || c.row !== a[i - 1].row)
+          .map(({d, row, col}) => (
+            <T g={g} key={'wk' + row} x={C.x - (weekly ? 18 : 4)} y={C.y + row * C.rowH} w={30} font={P} size={10} color={S.mid} align="right" text={String(isoWeekOf(rowMonday(now.getFullYear(), now.getMonth(), d, col)))} />
+          ))}
         {weekly && <WeekDots g={g} now={now} weekly={weekly} x={C.x - 10} rowY={row => C.y + row * C.rowH - 5} rowH={C.rowH} color={S.ink} />}
         {monthCells(now).map(({d, row, col}) => {
           const x = C.x + col * C.colW, y = C.y + row * C.rowH, today = d === now.getDate();
@@ -257,10 +263,11 @@ type Thumbs = ReturnType<typeof useRecentThumbs>;
 // Each heart is four upright quarters (two pixel columns each): twenty quarters, one for every 5%.
 const HEART_FULL = ['.##..##.', '########', '########', '########', '.######.', '..####..', '...##...'];
 const HEART_EDGE = ['.##..##.', '#..##..#', '#......#', '#......#', '.#....#.', '..#..#..', '...##...'];
+const BOLT = ['....##', '...##.', '..##..', '.#####', '...##.', '..##..', '.##...'];
 
 /** Five hearts from (x, y), their top-left corner on the page: filled quarter by quarter, left to right;
  *  an empty quarter is drawn as the heart's outline. Unknown level: all outline. */
-function Hearts({g, x, y, level, color, cell = 2.4, gap = 6}: {g: Geo; x: number; y: number; level: number | null; color: string; cell?: number; gap?: number}) {
+function Hearts({g, x, y, level, charging, color, cell = 2.4, gap = 6}: {g: Geo; x: number; y: number; level: number | null; charging?: boolean; color: string; cell?: number; gap?: number}) {
   const q = level === null ? 0 : Math.max(0, Math.min(20, Math.round(level / 5)));
   const out: React.ReactNode[] = [];
   for (let h = 0; h < 5; h++) {
@@ -272,10 +279,15 @@ function Hearts({g, x, y, level, color, cell = 2.4, gap = 6}: {g: Geo; x: number
           out.push(<View key={`${h}-${j}-${i}`} style={[at(g, hx + i * cell, y + j * cell, cell + 0.2, cell + 0.2), {backgroundColor: color}]} />);
       }
   }
+  // charging: a small lightning bolt after the hearts
+  if (charging)
+    BOLT.forEach((r, j) =>
+      [...r].forEach((c, i) => c === '#' && out.push(<View key={`b-${j}-${i}`} style={[at(g, x + 5 * (8 * cell + gap) + 2 + i * cell, y + j * cell, cell + 0.2, cell + 0.2), {backgroundColor: color}]} />)),
+    );
   return <>{out}</>;
 }
 
-function RecentPages({g, S, nomad, thumbs, level, show = true, rows, onLife}: {g: Geo; S: any; nomad: boolean; thumbs: Thumbs; level: number | null; show?: boolean; rows?: number; onLife?: () => void}) {
+function RecentPages({g, S, nomad, thumbs, level, charging, show = true, rows, onLife}: {g: Geo; S: any; nomad: boolean; thumbs: Thumbs; level: number | null; charging?: boolean; show?: boolean; rows?: number; onLife?: () => void}) {
   const R = S.recent;
   let list = thumbs ?? [];
   if (R.frame === 'list') {
@@ -302,7 +314,7 @@ function RecentPages({g, S, nomad, thumbs, level, show = true, rows, onLife}: {g
           const short = ago(t.mtime).replace('just now', 'NOW').replace(/ min ago/, 'M').replace(/ h ago/, 'H').replace('yesterday', '1D').replace(/ days ago/, 'D').toUpperCase();
           return <T g={g} key={t.path} x={R.x} y={y0 + 52 + i * R.rowH} font={P} size={12} color={fg} text={`${i + 1}  "${nm}"`.padEnd(24, ' ') + short} onPress={() => openFile(t.path, 0)} />;
         })}
-        <Hearts g={g} x={R.x} y={yb - 15} level={level} color={fg} />
+        <Hearts g={g} x={R.x} y={yb - 15} level={level} charging={charging} color={fg} />
         <T g={g} x={R.x} y={yb + 22} font={P} size={12} color={fg} text="READY." />
         <View style={[at(g, R.x, yb + 30, 12, 13), {backgroundColor: fg}]} />
         {/* READY. and the cursor open the Game of Life */}
@@ -369,7 +381,8 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   const ready = look === 'ready';
   const nRows = ready ? rows ?? 1 : undefined;
   const [box, setBox] = useState({w: 0, h: 0});
-  const {now, level} = useNow(nonce);
+  const {now, level, bat} = useNow(nonce);
+  const charging = !!bat?.charging;
   const S = SPEC[look];
   const D = nomad ? S.nomad : S.manta;
   const thumbs = useRecentThumbs(recent ? (nomad ? 3 : 5) : 0, nonce);
@@ -384,8 +397,8 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   const buttons = useMemo(() => <Buttons g={g} look={look} S={S} nomad={nomad} items={items} onBlock={onBlock} onNewNote={onNewNote} rows={nRows} />, [g, look, nomad, items, onBlock, onNewNote, nRows]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ready's listing also carries the battery, so it stays (battery line only) when recent pages are off
   const recentPages = useMemo(
-    () => (recent || S.recent.frame === 'list' ? <RecentPages g={g} S={S} nomad={nomad} thumbs={thumbs} level={level} show={recent} rows={nRows} onLife={onLife} /> : null),
-    [g, look, nomad, recent, thumbs, level, nRows, onLife], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (recent || S.recent.frame === 'list' ? <RecentPages g={g} S={S} nomad={nomad} thumbs={thumbs} level={level} charging={charging} show={recent} rows={nRows} onLife={onLife} /> : null),
+    [g, look, nomad, recent, thumbs, level, charging, nRows, onLife], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   return (

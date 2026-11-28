@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 (28 November 2026)
+
+- **A hollow week dot makes that week's note**, in the weekly-notes folder, on the To Do List 2 Matrix page (MyStyle/To Do List 2 Matrix A5X2.png; `home.weeklyTemplate` in the settings file chooses another), named by the week's Monday and ISO week number: `20261123_Week48`.
+- `tools/rename-weekly-notes.ps1` renames existing weekly notes the same way (dry run by default, `-Apply` to rename, `-Undo` to put the names back).
+- **Ready: ISO week numbers** in grey beside the calendar's week dots.
+- **Ready: a lightning bolt** after the battery hearts while charging.
+
 ## 1.2.0 (28 November 2026)
 
 - **One game: Conway's Game of Life, full screen.** Tap READY. at the bottom of Ready's home screen. Choose the board size (30 to 120 cells across, always filling the screen, at most 20,000 cells), paint cells with the pen or a finger, then RUN; STEP, CLEAR, RANDOM and four speeds. The board stays as you left it while the plugin is loaded.

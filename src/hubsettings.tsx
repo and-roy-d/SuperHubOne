@@ -889,7 +889,7 @@ export function HubSettings(): React.JSX.Element {
         </Card>
 
         {info.calendar[nomad ? 'nomad' : 'manta'] && (
-          <Card title="Weekly notes" note="A small dot sits beside each week of the calendar. A filled dot means that week has a weekly note: tap it to open the note. A hollow dot opens the folder. Notes belong to a week by the date at the start of their name (YYYYMMDD_…).">
+          <Card title="Weekly notes" note="A small dot sits beside each week of the calendar. A filled dot means that week has a weekly note: tap it to open the note. Tap a hollow dot to make that week's note, named by the week's Monday and week number (for example 20261123_Week48), on the To Do List 2 Matrix page. Notes belong to a week by the date at the start of their name (YYYYMMDD_…).">
             <Text style={{fontSize: T.body, color: INK, fontWeight: '600', marginBottom: 10}}>
               {home.weekly === '' ? 'Off' : short(home.weekly ?? DEFAULT_WEEKLY_ROOT)}
             </Text>

@@ -280,6 +280,8 @@ export interface HomeConfig {
   shelves: ShelfKind[];
   /** The weekly-notes folder for the calendar's week dots. Missing = the default folder; '' = no dots. */
   weekly?: string;
+  /** The page template (an image in MyStyle) for a new weekly note. Missing = the default. */
+  weeklyTemplate?: string;
   /** Ready: how many rows of five buttons to show (1 to MAX_ROWS). */
   rows?: number;
   /** Ready: the title on the top line, shown as **** TITLE ****. */
@@ -629,6 +631,7 @@ function normalizeHome(h: any): HomeConfig {
     // always three shelves; each shows notes, docs, favourites or starred pages
     shelves: DEFAULT_SHELVES.map((def, i) => (Array.isArray(h.shelves) && (SHELF_KINDS as readonly string[]).includes(h.shelves[i]) ? h.shelves[i] : def)),
     ...(typeof h.weekly === 'string' ? {weekly: h.weekly} : {}),
+    ...(typeof h.weeklyTemplate === 'string' && h.weeklyTemplate ? {weeklyTemplate: h.weeklyTemplate} : {}),
     rows: typeof h.rows === 'number' ? Math.max(1, Math.min(MAX_ROWS, Math.round(h.rows))) : 1,
     ...(typeof h.title === 'string' ? {title: h.title.slice(0, 24)} : {}),
   };

@@ -5,18 +5,35 @@
  * notes (YYYYMMDD_HHMMSS.note). Each note belongs to the Monday-to-Sunday week of that date.
  * A filled dot = that week has a note; a hollow dot = it has none.
  * Tapping a filled dot opens the week's note; if the week has more than one, the earliest one.
- * Tapping a hollow dot opens the folder.
+ * Tapping a hollow dot makes that week's note: named <Monday YYYYMMDD>_Week<NN>, on the weekly template.
  */
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {NativeModules} from 'react-native';
 
-import {openFile, openFolder} from './open';
+import {createNote, openFile} from './open';
 
 const {DashboardNative} = NativeModules;
 
-export const DEFAULT_WEEKLY_ROOT = '/storage/emulated/0/Note/Work/Weekly notes';
-
 const p2 = (n: number) => String(n).padStart(2, '0');
+
+export const DEFAULT_WEEKLY_ROOT = '/storage/emulated/0/Note/Work/Weekly notes';
+/** The page a new weekly note starts on: the four-panel matrix the weekly notes already use. */
+export const DEFAULT_WEEKLY_TEMPLATE = '/storage/emulated/0/MyStyle/To Do List 2 Matrix A5X2.png';
+
+/** ISO 8601 week number (weeks start on Monday; week 1 holds the year's first Thursday). */
+export function isoWeekOf(d: Date): number {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t.getTime() - y0.getTime()) / 86400000 + 1) / 7);
+}
+
+/** A weekly note's name: the week's Monday as YYYYMMDD, then _Week and the ISO week number. */
+export function weekNoteName(anyDay: Date): string {
+  const mon = new Date(anyDay.getFullYear(), anyDay.getMonth(), anyDay.getDate() - ((anyDay.getDay() + 6) % 7));
+  return `${mon.getFullYear()}${p2(mon.getMonth() + 1)}${p2(mon.getDate())}_Week${p2(isoWeekOf(mon))}`;
+}
+
 
 /** The Monday of the week that holds d, as YYYY-MM-DD. */
 export function weekKey(d: Date): string {
@@ -52,7 +69,7 @@ export async function loadWeekNotes(root: string): Promise<WeekNotes> {
 
 /** The weekly notes for the calendar, read again when nonce (refresh) or the folder changes.
  *  root null = the feature is off. */
-export function useWeekNotes(root: string | null, nonce: number) {
+export function useWeekNotes(root: string | null, nonce: number, template: string = DEFAULT_WEEKLY_TEMPLATE) {
   const [notes, setNotes] = useState<WeekNotes>({});
   useEffect(() => {
     let live = true;
@@ -67,9 +84,9 @@ export function useWeekNotes(root: string | null, nonce: number) {
       if (!root) return;
       const path = notes[weekKey(monday)];
       if (path) void openFile(path, 0);
-      else openFolder(root);
+      else void createNote(root, template, false, weekNoteName(monday));
     },
-    [root, notes],
+    [root, notes, template],
   );
   return useMemo(() => (root ? {notes, onWeek} : null), [root, notes, onWeek]);
 }
