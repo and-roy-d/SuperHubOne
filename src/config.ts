@@ -242,8 +242,8 @@ export type DockItem = (
   | {kind: 'today'; label: string; glyph: string; root: string}
   /** The most recently changed note, PDF or EPUB in a folder: for a folder another app drops files into. */
   | {kind: 'newest'; label: string; glyph: string; root: string}
-  /** One of the mini-games (Snake, Pong, Dino, Life) on its own small screen. */
-  | {kind: 'game'; label: string; glyph: string; game: 'snake' | 'pong' | 'dino' | 'life'}
+  /** Conway's Game of Life, full screen (the one game left; older buttons for other games open it too). */
+  | {kind: 'game'; label: string; glyph: string; game: 'life'}
   /** Make a new notebook in `folder` (named like the Supernote does: YYYYMMDD_HHMMSS) and open it.
    *  `template` is a system template name or a template image path; `recognition` = real-time
    *  recognition notebook. doc = a typed document (.doc) in the Supernote's document editor instead. ask (default
@@ -611,6 +611,7 @@ function normalizeHome(h: any): HomeConfig {
   const src = h.v === HOME_VERSION && Array.isArray(h.dock) ? h.dock : DEFAULT_HOME.dock;
   const dock: DockItem[] = src
     .filter((d: any) => d && ['none', 'folder', 'note', 'app', 'block', 'today', 'newest', 'create', 'game'].includes(d.kind))
+    .map((d: any) => (d.kind === 'game' ? {...d, game: 'life', icon: d.icon && ['snake', 'pong', 'dino'].includes(d.icon) ? 'life' : d.icon} : d))
     .map((d: any) => ({...d, label: str(d.label), glyph: ({'♥': '♡', '✂': '◇', '✉': '☰'} as any)[str(d.glyph)] ?? (str(d.glyph) || '●')}))
     .slice(0, MAX_DOCK);
   while (dock.length < MAX_DOCK) dock.push({kind: 'none', label: '', glyph: '+'});

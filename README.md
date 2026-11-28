@@ -4,9 +4,11 @@ A fork of [SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne) by wee
 
 - **Weekly notes on the calendar.** A small dot beside each week: filled when that week has a weekly note (a note in the weekly-notes folder whose name starts with a date, `YYYYMMDD_…`). Tap a filled dot to open the note; a hollow dot opens the folder. Choose the folder, or turn the dots off, under **Weekly notes** in settings. The default folder is `Note/Work/Weekly notes`.
 - **Ready: rows of buttons as you need them.** Ready starts with one row of five buttons. In settings, **Add a row** gives you another row (up to three); **Remove last row** hides one again and keeps its buttons. The recent-pages listing moves to fit and lists as many pages as there is room for.
-- **Ready: mini-games.** A Dino run along the bottom of the home screen: tap it to run and to jump. **GAMES>** opens the games menu: Snake, Pong, Dino and Conway's Game of Life, each on a small screen of its own, with a touch strip down each side of the screen (upper half = up, lower half = down). A home button can also open a game: choose **Game** under **Opens**.
+- **Ready: your own title.** The top line shows `**** AVIRUP ROY ****`; change it under **Title** in settings.
+- **Ready: battery as five pixel hearts.** Each heart has four upright quarters, so the twenty quarters read the battery in 5% steps.
+- **Ready: Conway's Game of Life, full screen.** Tap **READY.** at the bottom of the home screen. The board fills the screen below a bar of controls. Paint live cells with the pen or a finger (a stroke that starts on a live cell erases), then **RUN**. **STEP**, **CLEAR** and **RANDOM** do what they say; **SIZE** sets how many cells fit across the screen (30 to 120, always filling the width); **SPEED** goes from one generation a second to about seven. The board wraps round at the edges. A home button can open it too: **Opens → Game of Life**.
 
-The games move in steps, a few times a second, to suit e-ink. The Supernote's own side bars (on the bezel) belong to the system, and a plugin cannot read them, so the games use touch strips on the screen beside them.
+A board has at most 20,000 cells. Memory is not the limit (one byte a cell); drawing is: each run of live cells in a row is one view that the tablet lays out at every generation. The Supernote's own side bars (on the bezel) belong to the system, and a plugin cannot read them.
 
 ---
 

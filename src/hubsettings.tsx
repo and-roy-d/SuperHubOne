@@ -121,12 +121,7 @@ const PAGES: {v: string; label: string; note: string}[] = [
 const short = (p: string) => p.replace(ROOT, '').replace(/^\//, '') || 'Internal storage';
 const baseName = (p: string) => p.substring(p.lastIndexOf('/') + 1).replace(/\.(note|pdf|epub)$/i, '');
 
-const GAME_CHOICES = [
-  {v: 'snake', label: 'Snake', icon: 'snake'},
-  {v: 'pong', label: 'Pong', icon: 'pong'},
-  {v: 'dino', label: 'Dino', icon: 'dino'},
-  {v: 'life', label: 'Life', icon: 'life'},
-] as const;
+const GAME_CHOICES = [{v: 'life', label: 'Game of Life', icon: 'life'}] as const;
 
 function describe(d: DockItem): string {
   switch (d.kind) {
@@ -355,7 +350,6 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons, loo
 }) {
   const [pages, setPages] = useState(false);
   const [pics, setPics] = useState(false);
-  const [games, setGames] = useState(false);
   const base = {label: d.label, glyph: d.glyph, icon: d.icon};
   const names = lookInfo(look).slotNames;
   const gamer = !!names; // a console: named buttons, no pictures
@@ -383,23 +377,12 @@ function ButtonEditor({i, d, n, setItem, swap, clear, openPicker, userIcons, loo
         <Btn label="Newest file in a folder" on={d.kind === 'newest'} onPress={() => openPicker({kind: 'newest'})} />
         <Btn label="New note" on={d.kind === 'create' && !d.doc} onPress={() => openPicker({kind: 'create'})} />
         <Btn label="New typed document" on={d.kind === 'create' && !!d.doc} onPress={() => openPicker({kind: 'createdoc'})} />
-        <Btn label="Game" on={d.kind === 'game' || games} onPress={() => setGames(x => !x)} />
+        <Btn
+          label="Game of Life"
+          on={d.kind === 'game'}
+          onPress={() => setItem({...base, kind: 'game', game: 'life', label: d.label || 'Life', icon: d.kind === 'none' || !d.icon ? 'life' : d.icon})}
+        />
       </View>
-      {games && (
-        <View style={st.row}>
-          {GAME_CHOICES.map(x => (
-            <Btn
-              key={x.v}
-              label={x.label}
-              on={d.kind === 'game' && d.game === x.v}
-              onPress={() => {
-                setItem({...base, kind: 'game', game: x.v, label: d.label || x.label, icon: d.kind === 'none' || !d.icon ? x.icon : d.icon});
-                setGames(false);
-              }}
-            />
-          ))}
-        </View>
-      )}
       {d.kind === 'create' && !d.doc && (
         <>
           <Text style={st.label}>When tapped</Text>

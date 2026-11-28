@@ -22,7 +22,6 @@ import {FONT_METRICS} from './fontmetrics';
 import {ARC, BG} from './parts';
 import SPEC_JSON from './spec.json';
 import {rowMonday, weekKey, Weekly} from '../weekly';
-import {DinoStrip} from '../games/ui';
 
 const SPEC: any = SPEC_JSON;
 const DIGITS: Record<string, string[]> = SPEC._digits;
@@ -201,8 +200,8 @@ function BlockTime({g, S, B, time, ampm}: {g: Geo; S: any; B: any; time: string;
 }
 
 // ---------------------------------------------------------------- Ready: rows of buttons, listing, Dino
-/** The Dino strip along the bottom of Ready's page. */
-const DINO_BOX = {x: 44, y: 726, w: 512, h: 64};
+/** The lowest a line of Ready's listing may sit on the page. */
+const LIST_END = 792;
 
 /** Ready's layout for 1-3 rows of buttons: where each button sits, where the listing starts and how
  *  many recent pages fit above the Dino strip. Rows follow the spacing of the first two. */
@@ -213,8 +212,8 @@ function readyLayout(S: any, nomad: boolean, rows: number) {
   for (let r = 0; r < rows; r++) for (let c = 0; c < 5; c++) pos.push([P.pos[c][0], P.pos[0][1] + r * step]);
   const R = S.recent;
   const y0 = (nomad && R.yNomad ? R.yNomad : R.y) + (rows - 2) * step;
-  // the listing: header 52, a line per page, then battery, READY. and the cursor (103 + 22 per page)
-  const fit = Math.floor((DINO_BOX.y - 8 - y0 - 103) / R.rowH);
+  // the listing: header 52, a line per page, then the battery hearts, READY. and the cursor (103 + 22 per page)
+  const fit = Math.floor((LIST_END - y0 - 103) / R.rowH);
   return {pos, y0, fit: Math.max(0, Math.min(nomad ? 3 : 5, fit))};
 }
 
@@ -254,7 +253,29 @@ function Buttons({g, look, S, nomad, items, onBlock, onNewNote, rows}: {
 // ---------------------------------------------------------------- recent pages
 type Thumbs = ReturnType<typeof useRecentThumbs>;
 
-function RecentPages({g, S, nomad, thumbs, level, show = true, rows}: {g: Geo; S: any; nomad: boolean; thumbs: Thumbs; level: number | null; show?: boolean; rows?: number}) {
+// ---------------------------------------------------------------- Ready's battery: five pixel hearts
+// Each heart is four upright quarters (two pixel columns each): twenty quarters, one for every 5%.
+const HEART_FULL = ['.##..##.', '########', '########', '########', '.######.', '..####..', '...##...'];
+const HEART_EDGE = ['.##..##.', '#..##..#', '#......#', '#......#', '.#....#.', '..#..#..', '...##...'];
+
+/** Five hearts from (x, y), their top-left corner on the page: filled quarter by quarter, left to right;
+ *  an empty quarter is drawn as the heart's outline. Unknown level: all outline. */
+function Hearts({g, x, y, level, color, cell = 2.4, gap = 6}: {g: Geo; x: number; y: number; level: number | null; color: string; cell?: number; gap?: number}) {
+  const q = level === null ? 0 : Math.max(0, Math.min(20, Math.round(level / 5)));
+  const out: React.ReactNode[] = [];
+  for (let h = 0; h < 5; h++) {
+    const hx = x + h * (8 * cell + gap);
+    for (let j = 0; j < 7; j++)
+      for (let i = 0; i < 8; i++) {
+        const full = h * 4 + Math.floor(i / 2) < q;
+        if ((full ? HEART_FULL : HEART_EDGE)[j][i] === '#')
+          out.push(<View key={`${h}-${j}-${i}`} style={[at(g, hx + i * cell, y + j * cell, cell + 0.2, cell + 0.2), {backgroundColor: color}]} />);
+      }
+  }
+  return <>{out}</>;
+}
+
+function RecentPages({g, S, nomad, thumbs, level, show = true, rows, onLife}: {g: Geo; S: any; nomad: boolean; thumbs: Thumbs; level: number | null; show?: boolean; rows?: number; onLife?: () => void}) {
   const R = S.recent;
   let list = thumbs ?? [];
   if (R.frame === 'list') {
@@ -281,9 +302,11 @@ function RecentPages({g, S, nomad, thumbs, level, show = true, rows}: {g: Geo; S
           const short = ago(t.mtime).replace('just now', 'NOW').replace(/ min ago/, 'M').replace(/ h ago/, 'H').replace('yesterday', '1D').replace(/ days ago/, 'D').toUpperCase();
           return <T g={g} key={t.path} x={R.x} y={y0 + 52 + i * R.rowH} font={P} size={12} color={fg} text={`${i + 1}  "${nm}"`.padEnd(24, ' ') + short} onPress={() => openFile(t.path, 0)} />;
         })}
-        <T g={g} x={R.x} y={yb} font={P} size={12} color={fg} text={`${level ?? '--'}% BATTERY FREE.`} />
+        <Hearts g={g} x={R.x} y={yb - 15} level={level} color={fg} />
         <T g={g} x={R.x} y={yb + 22} font={P} size={12} color={fg} text="READY." />
         <View style={[at(g, R.x, yb + 30, 12, 13), {backgroundColor: fg}]} />
+        {/* READY. and the cursor open the Game of Life */}
+        {onLife && <TouchableOpacity activeOpacity={0.6} onPress={onLife} hitSlop={{top: 8, bottom: 8, left: 8, right: 8}} style={at(g, R.x - 6, yb + 6, 110, 42)} />}
       </>
     );
   }
@@ -325,7 +348,7 @@ function RecentPages({g, S, nomad, thumbs, level, show = true, rows}: {g: Geo; S
 }
 
 // ---------------------------------------------------------------- the page
-export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, onNewNote, onDay, weekly, rows, onGames, title}: {
+export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, onNewNote, onDay, weekly, rows, onLife, title}: {
   look: DrawnLook;
   nomad: boolean;
   items: DockItem[];
@@ -338,8 +361,8 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   weekly?: Weekly | null;
   /** Ready: rows of five buttons (1-3). */
   rows?: number;
-  /** Ready: open the games screen. */
-  onGames?: () => void;
+  /** Ready: open the Game of Life (tap READY. at the bottom). */
+  onLife?: () => void;
   /** Ready: the top line, e.g. **** AVIRUP ROY ****. */
   title?: string;
 }) {
@@ -361,8 +384,8 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   const buttons = useMemo(() => <Buttons g={g} look={look} S={S} nomad={nomad} items={items} onBlock={onBlock} onNewNote={onNewNote} rows={nRows} />, [g, look, nomad, items, onBlock, onNewNote, nRows]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ready's listing also carries the battery, so it stays (battery line only) when recent pages are off
   const recentPages = useMemo(
-    () => (recent || S.recent.frame === 'list' ? <RecentPages g={g} S={S} nomad={nomad} thumbs={thumbs} level={level} show={recent} rows={nRows} /> : null),
-    [g, look, nomad, recent, thumbs, level, nRows], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (recent || S.recent.frame === 'list' ? <RecentPages g={g} S={S} nomad={nomad} thumbs={thumbs} level={level} show={recent} rows={nRows} onLife={onLife} /> : null),
+    [g, look, nomad, recent, thumbs, level, nRows, onLife], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   return (
@@ -384,7 +407,6 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
           <Battery g={g} S={S} B={D.battery} level={level} />
           {buttons}
           {recentPages}
-          {ready && onGames && <DinoStrip g={g} {...DINO_BOX} onGames={onGames} />}
           {S.ctrls.map(([k, x, y]: [keyof typeof CONTROLS, number, number]) => (
             <TouchableOpacity key={k} onPress={CONTROLS[k]} hitSlop={{top: 8, bottom: 8, left: 8, right: 8}} style={at(g, x - 16, y - 16, 32, 32)} />
           ))}

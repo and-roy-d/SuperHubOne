@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 (28 November 2026)
+
+- **One game: Conway's Game of Life, full screen.** Tap READY. at the bottom of Ready's home screen. Choose the board size (30 to 120 cells across, always filling the screen, at most 20,000 cells), paint cells with the pen or a finger, then RUN; STEP, CLEAR, RANDOM and four speeds. The board stays as you left it while the plugin is loaded.
+- Snake, Pong, Dino, the Dino strip and the games menu are gone. A home button that opened a game now opens Life.
+- **Battery as five pixel hearts** in place of "% BATTERY FREE.": four quarters a heart, one quarter for every 5%.
+- Ready's recent-pages listing can now run to the bottom of the screen.
+
 ## 1.1.2 (28 November 2026)
 
 - **Life.** Conway's Game of Life joins the games menu (and the Game choice for a home button): a 40 x 40 board that starts from a random board, the Gosper glider gun, the acorn or the R-pentomino. Tap the small screen to run or pause; the side strips make it faster or slower; the pattern button chooses the start and begins again.

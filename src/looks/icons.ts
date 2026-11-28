@@ -284,10 +284,7 @@ const READY: Record<string, any> = {
   'todo': require('../../assets/looks/ready/icons/todo.png'),
   'work': require('../../assets/looks/ready/icons/work.png'),
   'workout': require('../../assets/looks/ready/icons/workout.png'),
-  'dino': require('../../assets/looks/ready/icons/dino.png'),
   'life': require('../../assets/looks/ready/icons/life.png'),
-  'pong': require('../../assets/looks/ready/icons/pong.png'),
-  'snake': require('../../assets/looks/ready/icons/snake.png'),
 };
 export const ICONSETS: Record<LookId, Record<string, any>> = {pencil: PENCIL, minimal: MINIMAL, orbit: ORBIT, interface: INTERFACE, lattice: LATTICE, ready: READY, gamer: {}};
 
