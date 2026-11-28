@@ -276,6 +276,8 @@ export interface HomeConfig {
   labels?: boolean;
   /** What each of the Bookshelf page's three shelves shows. */
   shelves: ShelfKind[];
+  /** The weekly-notes folder for the calendar's week dots. Missing = the default folder; '' = no dots. */
+  weekly?: string;
 }
 
 export const LOOK_IDS = ['pencil', 'minimal', 'gamer', 'orbit', 'interface', 'lattice', 'ready'] as const;
@@ -614,6 +616,7 @@ function normalizeHome(h: any): HomeConfig {
     labels: h.labels !== false,
     // always three shelves; each shows notes, docs, favourites or starred pages
     shelves: DEFAULT_SHELVES.map((def, i) => (Array.isArray(h.shelves) && (SHELF_KINDS as readonly string[]).includes(h.shelves[i]) ? h.shelves[i] : def)),
+    ...(typeof h.weekly === 'string' ? {weekly: h.weekly} : {}),
   };
 }
 

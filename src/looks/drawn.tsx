@@ -21,6 +21,7 @@ import {buttonPicture} from './icons';
 import {FONT_METRICS} from './fontmetrics';
 import {ARC, BG} from './parts';
 import SPEC_JSON from './spec.json';
+import {rowMonday, weekKey, Weekly} from '../weekly';
 
 const SPEC: any = SPEC_JSON;
 const DIGITS: Record<string, string[]> = SPEC._digits;
@@ -91,7 +92,29 @@ function T({g, x, y, font, size, color, align = 'left', ls = 0, text, small, w =
 }
 
 // ---------------------------------------------------------------- this month's calendar (Manta)
-function Calendar({g, S, D, now, onDay}: {g: Geo; S: any; D: any; now: Date; onDay?: (d: Date) => void}) {
+/** The weekly-note dots: one per week row, centred at (x, rowY(row)), filled when that week has a note. */
+function WeekDots({g, now, weekly, x, rowY, rowH, color}: {g: Geo; now: Date; weekly: Weekly; x: number; rowY: (row: number) => number; rowH: number; color: string}) {
+  const y = now.getFullYear(), m = now.getMonth();
+  const firsts: {d: number; row: number; col: number}[] = [];
+  for (const c of monthCells(now)) if (!firsts[c.row]) firsts[c.row] = c;
+  const r = 3.2;
+  return (
+    <>
+      {firsts.map(({d, row, col}) => {
+        const monday = rowMonday(y, m, d, col);
+        const has = !!weekly.notes[weekKey(monday)];
+        const cy = rowY(row);
+        return (
+          <TouchableOpacity key={'w' + row} activeOpacity={0.6} onPress={() => weekly.onWeek(monday)} style={[at(g, x - 9, cy - rowH / 2, 18, rowH), {alignItems: 'center', justifyContent: 'center'}]}>
+            <View style={{width: 2 * r * g.s, height: 2 * r * g.s, borderRadius: r * g.s, borderWidth: 1.2 * g.s, borderColor: color, backgroundColor: has ? color : 'transparent'}} />
+          </TouchableOpacity>
+        );
+      })}
+    </>
+  );
+}
+
+function Calendar({g, S, D, now, onDay, weekly}: {g: Geo; S: any; D: any; now: Date; onDay?: (d: Date) => void; weekly?: Weekly | null}) {
   const pick = (d: number) => (onDay ? () => onDay(new Date(now.getFullYear(), now.getMonth(), d)) : undefined);
   if (D.readyCal) {
     // Ready: text columns, today in reverse
@@ -99,6 +122,7 @@ function Calendar({g, S, D, now, onDay}: {g: Geo; S: any; D: any; now: Date; onD
     return (
       <>
         <T g={g} x={C.head.x} y={C.head.y} font={P} size={12} color={S.ink} align="center" text={textFor('monthYearU', now, null, true)} />
+        {weekly && <WeekDots g={g} now={now} weekly={weekly} x={C.x - 10} rowY={row => C.y + row * C.rowH - 5} rowH={C.rowH} color={S.ink} />}
         {monthCells(now).map(({d, row, col}) => {
           const x = C.x + col * C.colW, y = C.y + row * C.rowH, today = d === now.getDate();
           return (
@@ -116,6 +140,7 @@ function Calendar({g, S, D, now, onDay}: {g: Geo; S: any; D: any; now: Date; onD
   const cw = C.w / 7, rh = (C.h - C.headH) / 6, m = Math.min(cw, rh);
   return (
     <>
+      {weekly && <WeekDots g={g} now={now} weekly={weekly} x={C.x - 7} rowY={row => C.y + C.headH + rh * row + rh / 2} rowH={rh} color={C.col} />}
       {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, i) => (
         <T g={g} key={'h' + i} x={C.x + cw * i + cw / 2} y={C.y + C.headH - 6} w={cw} font={C.headFont} size={C.headSize} color={C.dim} align="center" text={l} />
       ))}
@@ -273,7 +298,7 @@ function RecentPages({g, S, nomad, thumbs, level, show = true}: {g: Geo; S: any;
 }
 
 // ---------------------------------------------------------------- the page
-export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, onNewNote, onDay}: {
+export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, onNewNote, onDay, weekly}: {
   look: DrawnLook;
   nomad: boolean;
   items: DockItem[];
@@ -283,6 +308,7 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   onBlock: (b: string) => void;
   onNewNote: (d: Extract<DockItem, {kind: 'create'}>) => void;
   onDay?: (d: Date) => void;
+  weekly?: Weekly | null;
 }) {
   const [box, setBox] = useState({w: 0, h: 0});
   const {now, level} = useNow(nonce);
@@ -296,7 +322,7 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
 
   // these change at most once a day, or when the buttons or recent pages do: not on the minute tick
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const calendar = useMemo(() => <Calendar g={g} S={S} D={D} now={now} onDay={onDay} />, [g, look, nomad, day, onDay]);
+  const calendar = useMemo(() => <Calendar g={g} S={S} D={D} now={now} onDay={onDay} weekly={weekly} />, [g, look, nomad, day, onDay, weekly]);
   const buttons = useMemo(() => <Buttons g={g} look={look} S={S} nomad={nomad} items={items} onBlock={onBlock} onNewNote={onNewNote} />, [g, look, nomad, items, onBlock, onNewNote]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ready's listing also carries the battery, so it stays (battery line only) when recent pages are off
   const recentPages = useMemo(

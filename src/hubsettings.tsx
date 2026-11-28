@@ -30,6 +30,7 @@ import {leavePlugin} from './bubble';
 import {setRoute} from './route';
 import {storageRoots, StorageRoot, SD_SYSTEM_DIR} from './storage';
 import {systemTemplates} from './open';
+import {DEFAULT_WEEKLY_ROOT} from './weekly';
 
 const {DashboardNative} = NativeModules;
 const ROOT = '/storage/emulated/0';
@@ -305,7 +306,7 @@ function Backups({cfg, onLoad, onClose}: {cfg: DashboardConfig; onLoad: (c: Dash
 }
 
 // ---- one home button ---------------------------------------------------------------
-type Picker = {kind: 'folder' | 'file' | 'today' | 'newest' | 'create' | 'createdoc' | 'app' | 'favourite-file' | 'favourite-folder' | 'scan-folder'} | {kind: 'backups'} | null;
+type Picker = {kind: 'folder' | 'file' | 'today' | 'newest' | 'create' | 'createdoc' | 'app' | 'favourite-file' | 'favourite-folder' | 'scan-folder' | 'weekly'} | {kind: 'backups'} | null;
 
 function NameField({value, onSave}: {value: string; onSave: (v: string) => void}) {
   const [t, setT] = useState(value);
@@ -773,6 +774,7 @@ export function HubSettings(): React.JSX.Element {
           else if (picker.kind === 'newest') setItem(sel, {...base, kind: 'newest', root: p, label: cur.label || baseName(p)});
           else if (picker.kind === 'favourite-file' || picker.kind === 'favourite-folder') editZone('favourites', z => void (!(z.paths ??= []).includes(p) && z.paths.push(p)));
           else if (picker.kind === 'scan-folder') setScanFolders(f => void (!f.includes(p) && f.push(p)));
+          else if (picker.kind === 'weekly') update(c => void (c.home.weekly = p));
           close();
         }}
       />
@@ -853,6 +855,19 @@ export function HubSettings(): React.JSX.Element {
             </Text>
           )}
         </Card>
+
+        {info.calendar[nomad ? 'nomad' : 'manta'] && (
+          <Card title="Weekly notes" note="A small dot sits beside each week of the calendar. A filled dot means that week has a weekly note: tap it to open the note. A hollow dot opens the folder. Notes belong to a week by the date at the start of their name (YYYYMMDD_…).">
+            <Text style={{fontSize: T.body, color: INK, fontWeight: '600', marginBottom: 10}}>
+              {home.weekly === '' ? 'Off' : short(home.weekly ?? DEFAULT_WEEKLY_ROOT)}
+            </Text>
+            <View style={st.row}>
+              <Btn label="Choose folder" onPress={() => setPicker({kind: 'weekly'})} />
+              <Btn label="Default folder" on={home.weekly === undefined} onPress={() => update(c => void delete c.home.weekly)} />
+              <Btn label="Off" on={home.weekly === ''} onPress={() => update(c => void (c.home.weekly = ''))} />
+            </View>
+          </Card>
+        )}
 
         {gamer ? (
           <Card title="Button names" note="Show each console button’s name beside it, or just the buttons.">

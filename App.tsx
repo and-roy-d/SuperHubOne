@@ -21,6 +21,7 @@ import {DrawnHome, DrawnLook} from './src/looks/drawn';
 import {lookInfo, nomadLayout} from './src/looks';
 import {registerLookFonts} from './src/fonts/register';
 import {HeaderIcon} from './src/headericon';
+import {DEFAULT_WEEKLY_ROOT, useWeekNotes} from './src/weekly';
 
 const SCALE: Record<string, number> = {S: 1, M: 1.18, L: 1.4, XL: 1.7};
 
@@ -220,6 +221,9 @@ function DashboardScreen(): React.JSX.Element {
   // Tapping a date on a calendar opens that day's notebook, when a button points at dated notebooks.
   const dayRoot = (home?.dock.find(d => d.kind === 'today') as any)?.root as string | undefined;
   const onDay = useCallback((d: Date) => void (dayRoot && openToday(dayRoot, d)), [dayRoot]);
+  // A dot beside each calendar week opens that week's weekly note (home.weekly: folder; '' = off).
+  const weeklyRoot = home ? (home.weekly === undefined ? DEFAULT_WEEKLY_ROOT : home.weekly || null) : null;
+  const weekly = useWeekNotes(weeklyRoot, nonce);
   const focused = cfg && focus !== null ? cfg.zones[focus] : undefined;
   const starFolders = (cfg?.zones.find(z => z.type === 'stars') as any)?.folders ?? [];
   const favPaths: string[] = (cfg?.zones.find(z => z.type === 'favourites') as any)?.paths ?? [];
@@ -237,7 +241,7 @@ function DashboardScreen(): React.JSX.Element {
     return <ConsoleHome items={home.dock.slice(0, info.slots)} labels={home.labels !== false} hour24={home.hour24} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} />;
   if (cfg && home && !page && !focused && info.renderer === 'drawn')
     return (
-      <DrawnHome look={look as DrawnLook} nomad={nomad} items={home.dock} hour24={home.hour24} recent={home.recent > 0} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} onDay={dayTap} />
+      <DrawnHome look={look as DrawnLook} nomad={nomad} items={home.dock} hour24={home.hour24} recent={home.recent > 0} nonce={nonce} onBlock={openBlock} onNewNote={setNewNote} onDay={dayTap} weekly={weekly} />
     );
 
   return (
@@ -289,7 +293,7 @@ function DashboardScreen(): React.JSX.Element {
               {pencil ? (
                 <PencilClock hour24={home.hour24} nonce={nonce} font={fontFamily} bold={home.clockBold} nomad={nomad} />
               ) : (
-                <HomeClock hour24={home.hour24} nonce={nonce} font={fontFamily} bold={home.clockBold} onDay={dayTap} nomad={nomad} />
+                <HomeClock hour24={home.hour24} nonce={nonce} font={fontFamily} bold={home.clockBold} onDay={dayTap} nomad={nomad} weekly={weekly} />
               )}
               <View style={{flex: 1, justifyContent: 'center', paddingVertical: nomad ? 10 : 20}}>
                 <Dock items={home.dock} onBlock={openBlock} onNewNote={setNewNote} font={fontFamily} look={look} nomad={nomad} />

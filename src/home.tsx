@@ -14,6 +14,7 @@ import {noteTitle, recentModifiedFiles, scanStars} from './scanner';
 import {cacheDir} from './paths';
 import {setRoute} from './route';
 import {leavePlugin} from './bubble';
+import {rowMonday, weekKey, Weekly} from './weekly';
 import {buttonPicture} from './looks/icons';
 import type {LookId, ShelfKind} from './config';
 export type {ShelfKind};
@@ -113,7 +114,7 @@ function metaLine(now: Date, bat: {level: number | null; charging: boolean} | nu
 
 /** Minimal's clock: time, date, week and battery beside this month's calendar. On the Nomad
  *  everything is a little smaller so the calendar still fits. */
-export function HomeClock({hour24, nonce, font, bold, onDay, nomad}: {hour24: boolean; nonce: number; font?: string; bold?: boolean; onDay?: (d: Date) => void; nomad?: boolean}) {
+export function HomeClock({hour24, nonce, font, bold, onDay, nomad, weekly}: {hour24: boolean; nonce: number; font?: string; bold?: boolean; onDay?: (d: Date) => void; nomad?: boolean; weekly?: Weekly | null}) {
   const {now, bat} = useNow(nonce);
   const ff = font ? {fontFamily: font} : null;
   const {time, ampm} = timeParts(now, hour24);
@@ -131,7 +132,7 @@ export function HomeClock({hour24, nonce, font, bold, onDay, nomad}: {hour24: bo
         <Text style={[{fontSize: z.meta, color: GREY, marginTop: 10, letterSpacing: 2}, ff]} numberOfLines={1}>{metaLine(now, bat).toUpperCase()}</Text>
       </View>
       <View style={{width: 1.5, alignSelf: 'stretch', backgroundColor: '#dddddd', marginHorizontal: z.gap}} />
-      <MonthGrid now={now} font={font} onDay={onDay} cell={z.cell} />
+      <MonthGrid now={now} font={font} onDay={onDay} cell={z.cell} weekly={weekly} />
     </View>
   );
 }
@@ -159,43 +160,55 @@ export function PencilClock({hour24, nonce, font, bold, nomad}: {hour24: boolean
 }
 
 /** This month as a small calendar: weeks Monday to Sunday, today as a black circle,
- *  weekends grey. Tapping a day calls onDay (the home screen opens that day's notebook). */
-function MonthGrid({now, font, onDay, cell = 40}: {now: Date; font?: string; onDay?: (d: Date) => void; cell?: number}) {
+ *  weekends grey. Tapping a day calls onDay (the home screen opens that day's notebook).
+ *  With weekly notes on, a small dot sits left of each week: filled when that week has a weekly note. */
+function MonthGrid({now, font, onDay, cell = 40, weekly}: {now: Date; font?: string; onDay?: (d: Date) => void; cell?: number; weekly?: Weekly | null}) {
   const ff = font ? {fontFamily: font} : null;
   const y = now.getFullYear();
   const m = now.getMonth();
   const weeks: (number | null)[][] = [];
   for (const {d, row, col} of monthCells(now)) (weeks[row] ??= Array(7).fill(null))[col] = d;
+  const dotW = weekly ? Math.round(cell * 0.55) : 0;
   return (
-    <View style={{width: cell * 7}}>
-      <Text style={[{fontSize: 20, fontWeight: '500', color: INK, marginBottom: 6, marginLeft: 4}, ff]}>{MONTHS[m]}</Text>
-      <View style={{flexDirection: 'row'}}>
+    <View style={{width: cell * 7 + dotW}}>
+      <Text style={[{fontSize: 20, fontWeight: '500', color: INK, marginBottom: 6, marginLeft: 4 + dotW}, ff]}>{MONTHS[m]}</Text>
+      <View style={{flexDirection: 'row', marginLeft: dotW}}>
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, i) => (
           <Text key={i} style={[{width: cell, textAlign: 'center', fontSize: 13, fontWeight: '500', color: GREY, marginBottom: 4}, ff]}>
             {l}
           </Text>
         ))}
       </View>
-      {weeks.map((wk, w) => (
-        <View key={w} style={{flexDirection: 'row'}}>
-          {wk.map((d, i) => {
-            const today = d === now.getDate();
-            return (
-              <TouchableOpacity
-                key={i}
-                disabled={!d || !onDay}
-                onPress={() => d && onDay?.(new Date(y, m, d))}
-                style={{width: cell, height: cell, alignItems: 'center', justifyContent: 'center'}}>
-                {d ? (
-                  <View style={{width: cell - 6, height: cell - 6, borderRadius: cell, backgroundColor: today ? INK : 'transparent', alignItems: 'center', justifyContent: 'center'}}>
-                    <Text style={[{fontSize: 17, color: today ? '#ffffff' : i > 4 ? GREY : INK}, ff]}>{d}</Text>
-                  </View>
-                ) : null}
+      {weeks.map((wk, w) => {
+        const c = wk.findIndex(d => d !== null);
+        const monday = rowMonday(y, m, wk[c] as number, c);
+        const has = !!weekly?.notes[weekKey(monday)];
+        return (
+          <View key={w} style={{flexDirection: 'row'}}>
+            {weekly ? (
+              <TouchableOpacity onPress={() => weekly.onWeek(monday)} style={{width: dotW, height: cell, alignItems: 'center', justifyContent: 'center'}}>
+                <View style={{width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: INK, backgroundColor: has ? INK : 'transparent'}} />
               </TouchableOpacity>
-            );
-          })}
-        </View>
-      ))}
+            ) : null}
+            {wk.map((d, i) => {
+              const today = d === now.getDate();
+              return (
+                <TouchableOpacity
+                  key={i}
+                  disabled={!d || !onDay}
+                  onPress={() => d && onDay?.(new Date(y, m, d))}
+                  style={{width: cell, height: cell, alignItems: 'center', justifyContent: 'center'}}>
+                  {d ? (
+                    <View style={{width: cell - 6, height: cell - 6, borderRadius: cell, backgroundColor: today ? INK : 'transparent', alignItems: 'center', justifyContent: 'center'}}>
+                      <Text style={[{fontSize: 17, color: today ? '#ffffff' : i > 4 ? GREY : INK}, ff]}>{d}</Text>
+                    </View>
+                  ) : null}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        );
+      })}
     </View>
   );
 }
