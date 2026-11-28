@@ -4,7 +4,7 @@
  * Favourites, Keywords...) render underneath it in App.tsx. Greyscale only.
  */
 import React, {useEffect, useState} from 'react';
-import {DeviceEventEmitter, Image, NativeModules, ScrollView, Text, TouchableOpacity, View} from 'react-native';
+import {AppState, DeviceEventEmitter, Image, NativeModules, ScrollView, Text, TouchableOpacity, View} from 'react-native';
 import {PluginFileAPI} from 'sn-plugin-lib';
 
 import {DockItem, HomeConfig} from './config';
@@ -16,6 +16,7 @@ import {setRoute} from './route';
 import {leavePlugin} from './bubble';
 import {rowMonday, weekKey, Weekly} from './weekly';
 import {isPixelIcon, PixelIcon} from './pixicon';
+import {repaint} from './games/glog';
 import {buttonPicture} from './looks/icons';
 import type {LookId, ShelfKind} from './config';
 export type {ShelfKind};
@@ -60,7 +61,10 @@ export function useRefreshTick(): number {
 }
 
 /** The current time (repainted once a minute, on the minute: e-ink) and the battery, whose level is
- *  null while it is unknown (not read yet, or the read failed). */
+ *  null while it is unknown (not read yet, or the read failed).
+ *  The battery is read again each time the screen comes into view and every 10 seconds while it is in
+ *  view (a cheap read; the screen changes only when the level or charging changes), and the host is
+ *  asked to repaint then: a plugin view that comes back into view may otherwise show its last picture. */
 export function useNow(nonce: number) {
   const [now, setNow] = useState(() => new Date());
   const [bat, setBat] = useState<{level: number | null; charging: boolean} | null>(null);
@@ -71,14 +75,29 @@ export function useNow(nonce: number) {
       setNow(new Date());
       iv = setInterval(() => setNow(new Date()), 60000);
     }, 60000 - (Date.now() % 60000));
-    DashboardNative?.getBattery?.()
-      .then((b: any) => setBat({level: typeof b?.level === 'number' && b.level >= 0 ? b.level : null, charging: !!b?.charging}))
-      .catch(() => {});
+    const readBattery = () =>
+      DashboardNative?.getBattery?.()
+        .then((b: any) => {
+          const next = {level: typeof b?.level === 'number' && b.level >= 0 ? b.level : null, charging: !!b?.charging};
+          setBat(p => (p && p.level === next.level && p.charging === next.charging ? p : next));
+        })
+        .catch(() => {});
+    readBattery();
+    const poll = setInterval(() => AppState.currentState === 'active' && readBattery(), 10000);
+    const sub = AppState.addEventListener('change', st => {
+      if (st !== 'active') return;
+      setNow(new Date());
+      readBattery();
+    });
     return () => {
       clearTimeout(to);
       if (iv) clearInterval(iv);
+      clearInterval(poll);
+      sub.remove();
     };
   }, [nonce]);
+  // after a change of battery or minute has been drawn, make sure it reaches the e-ink screen
+  useEffect(() => repaint(), [bat, now]);
   return {now, bat, level: bat?.level ?? null};
 }
 

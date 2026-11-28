@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1 (28 November 2026)
+
+- **Moon phase.** A small pixel moon after Ready's date, worked out on the Supernote (lit on the right while waxing, on the left while waning).
+- **The battery hearts and the charging bolt keep up.** The battery is read again each time the home screen comes into view and every 10 seconds while it is in view, and the plugin asks the Supernote to repaint after a change (a plugin view that comes back into view could show its last picture).
+
 ## 1.4.0 (28 November 2026)
 
 - **Start screen.** When SuperHubOne first loads, Ready shows a C64-style start screen with your title, how many notes you have (counted in the background, at most once a day) and the free storage. Tap to skip; Settings → Title → Start screen turns it off.
