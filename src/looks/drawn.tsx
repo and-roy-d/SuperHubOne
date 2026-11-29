@@ -21,6 +21,7 @@ import {buttonPicture} from './icons';
 import {isPixelIcon, PixelIcon} from '../pixicon';
 import {MiniLife, ProgressBars} from '../ready/extras';
 import {Moon} from '../ready/moon';
+import {ThisWeek} from '../ready/thisweek';
 import {FONT_METRICS} from './fontmetrics';
 import {ARC, BG} from './parts';
 import SPEC_JSON from './spec.json';
@@ -294,9 +295,9 @@ function Hearts({g, x, y, level, charging, color, cell = 2.4, gap = 6}: {g: Geo;
   return <>{out}</>;
 }
 
-function RecentPages({g, S, nomad, thumbs, level, charging, show = true, rows, onLife, onList, nonce = 0}: {
+function RecentPages({g, S, nomad, thumbs, level, charging, show = true, rows, onLife, onList, nonce = 0, weekly, now}: {
   g: Geo; S: any; nomad: boolean; thumbs: Thumbs; level: number | null; charging?: boolean; show?: boolean; rows?: number;
-  onLife?: () => void; onList?: () => void; nonce?: number;
+  onLife?: () => void; onList?: () => void; nonce?: number; weekly?: Weekly | null; now?: Date;
 }) {
   const R = S.recent;
   let list = thumbs ?? [];
@@ -327,6 +328,11 @@ function RecentPages({g, S, nomad, thumbs, level, charging, show = true, rows, o
         <Hearts g={g} x={R.x} y={yb - 15} level={level} charging={charging} color={fg} />
         <T g={g} x={R.x} y={yb + 22} font={P} size={12} color={fg} text="READY." />
         <View style={[at(g, R.x, yb + 30, 12, 13), {backgroundColor: fg}]} />
+        {/* THIS WEEK: this week's weekly note, right of the listing (whose lines end by about x 370) */}
+        {show && weekly && now && (() => {
+          const h = Math.min(200, yb + 43 - (y0 + 10)), w = Math.round(h * 0.75);
+          return h >= 90 ? <ThisWeek g={g} x={556 - w} y={y0} w={w} h={h} weekly={weekly} now={now} nonce={nonce} ink={fg} mid={S.mid} font={P} /> : null;
+        })()}
         {/* READY. and the cursor open the Game of Life */}
         {onLife && <TouchableOpacity activeOpacity={0.6} onPress={onLife} hitSlop={{top: 8, bottom: 8, left: 8, right: 8}} style={at(g, R.x - 6, yb + 6, 110, 42)} />}
         {/* a small Life in the space that is left: one generation each time the home screen opens */}
@@ -411,8 +417,8 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
   const buttons = useMemo(() => <Buttons g={g} look={look} S={S} nomad={nomad} items={items} onBlock={onBlock} onNewNote={onNewNote} rows={nRows} />, [g, look, nomad, items, onBlock, onNewNote, nRows]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ready's listing also carries the battery, so it stays (battery line only) when recent pages are off
   const recentPages = useMemo(
-    () => (recent || S.recent.frame === 'list' ? <RecentPages g={g} S={S} nomad={nomad} thumbs={thumbs} level={level} charging={charging} show={recent} rows={nRows} onLife={onLife} onList={onList} nonce={nonce} /> : null),
-    [g, look, nomad, recent, thumbs, level, charging, nRows, onLife, onList, nonce], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (recent || S.recent.frame === 'list' ? <RecentPages g={g} S={S} nomad={nomad} thumbs={thumbs} level={level} charging={charging} show={recent} rows={nRows} onLife={onLife} onList={onList} nonce={nonce} weekly={weekly} now={now} /> : null),
+    [g, look, nomad, recent, thumbs, level, charging, nRows, onLife, onList, nonce, weekly, now.toDateString()], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   return (

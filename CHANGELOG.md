@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0 (28 November 2026)
+
+- **THIS WEEK.** Beside Ready's recent-pages listing: a small picture of the last page of this week's weekly note, in a thin frame. Tap it to open the note. With no note yet this week, the frame says so, and a tap makes the note (named by the Monday and week number, on the matrix page). The picture is made again only when the note changes.
+
 ## 1.4.3 (28 November 2026)
 
 - Ready: the READY. above the clock is gone (it did nothing); the one at the bottom of the listing still opens the Game of Life.

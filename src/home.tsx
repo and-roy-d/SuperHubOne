@@ -359,7 +359,7 @@ function unwrap<T>(r: any): T | undefined {
   return r as T;
 }
 
-async function mtimeOf(path: string): Promise<number> {
+export async function mtimeOf(path: string): Promise<number> {
   try {
     const dir = path.substring(0, path.lastIndexOf('/'));
     const list: any[] = (await DashboardNative.listDir(dir)) ?? [];
@@ -371,7 +371,7 @@ async function mtimeOf(path: string): Promise<number> {
 
 /** PNG of one page of a note (0-based; -1 = last page), cached by path + page +
  *  modified time. Older PNGs of the same page are pruned. */
-async function pagePreview(path: string, mtime: number, page0 = -1): Promise<string | undefined> {
+export async function pagePreview(path: string, mtime: number, page0 = -1): Promise<string | undefined> {
   if (!/\.note$/i.test(path)) return undefined;
   try {
     const dir = await cacheDir();

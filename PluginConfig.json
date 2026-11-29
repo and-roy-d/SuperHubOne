@@ -6,8 +6,8 @@
   "iconPath": "assets/icon.png",
   "desc": "SuperHubOne is a home screen for Supernote with seven looks to choose from: Pencil sketch, Minimal, Gamer, Orbit, Interface, Lattice and Ready. A clock (with this month's calendar on the Manta), ten buttons you name and point at anything (folders, notes, apps, a new note, a new typed document, Favourites, Starred pages, Keywords, Search, the Bookshelf), your recent pages at a glance, a dot beside each calendar week that opens that week's weekly note, and (in Ready) Conway's Game of Life, full screen: tap READY. at the bottom, paint cells with the pen or a finger, then run. It sets itself up for the Manta or the Nomad.\n\nOpen it: in a note, tap the plugin button in the toolbar and choose SuperHubOne. After that, tap the floating house on any screen. Choose a look and set up your buttons with the gear at the top left.\n\nNeeds file access to show and open your files and save settings. No internet.\n\nA fork of SuperHubOne by weedwhitesandwine (https://github.com/weedwhitesandwine/SuperHubOne). Based on SuperDashboard by AgP42 (MIT licence): https://github.com/AgP42/SuperDashboard",
   "author": "and-roy-d",
-  "versionName": "1.4.3",
-  "versionCode": "11",
+  "versionName": "1.5.0",
+  "versionCode": "12",
   "uses-permissions": [
     "plugin.permission.FILE:READ",
     "plugin.permission.FILE:WRITE"
