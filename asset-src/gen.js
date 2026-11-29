@@ -70,7 +70,7 @@ const STATIC = {
     const S = SPEC.ready, fg = S.ink, mid = S.mid, P = S.font;
     c.fillStyle = S.screen; c.fillRect(0, 0, 600, 800); // the whole display is the screen: no grey frame
     // the title line (**** <your title> ****) is drawn by the plugin, from the Ready title setting
-    txt(c, 'READY.', 44, 126, fnt(P, 12), fg);
+    // (no READY. above the clock: the one at the bottom of the listing opens the Game of Life)
     S.ctrls.forEach(([k, x, y]) => ctrl(c, k === 'fold' ? 'chev' : k, x, y, fg, 2));
     // the calendar's weekday row, on both tablets (the battery is the listing's last line, not up here)
     txt(c, 'MO TU WE TH FR SA SU', 318, 152, fnt(P, 12), mid);

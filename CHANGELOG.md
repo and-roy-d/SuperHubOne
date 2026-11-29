@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.3 (28 November 2026)
+
+- Ready: the READY. above the clock is gone (it did nothing); the one at the bottom of the listing still opens the Game of Life.
+
 ## 1.4.2 (28 November 2026)
 
 - The moon is a little larger and centred on the date line.
