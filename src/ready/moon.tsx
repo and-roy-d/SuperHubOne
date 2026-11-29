@@ -21,8 +21,8 @@ export function moonLit(d: Date): number {
   return (1 - Math.cos((2 * Math.PI * moonAge(d)) / SYNODIC)) / 2;
 }
 
-/** The moon as an n x n pixel map ('#' lit, '+' the dark edge, '.' sky), lit on the right while it
- *  waxes and on the left while it wanes, as seen from the northern hemisphere. */
+/** The moon as an n x n pixel map ('#' lit, '-' in shadow, '+' the rim, '.' sky), lit on the right
+ *  while it waxes and on the left while it wanes, as seen from the northern hemisphere. */
 export function moonPixels(d: Date, n = 13): string[] {
   const th = (2 * Math.PI * moonAge(d)) / SYNODIC;
   const r = n / 2, rows: string[] = [];
@@ -38,21 +38,22 @@ export function moonPixels(d: Date, n = 13): string[] {
       }
       const lit = th < Math.PI ? x > w * Math.cos(th) : x < -w * Math.cos(th);
       const edge = Math.abs(x) > w - 1 || Math.abs(y) > r - 1;
-      row += lit ? '#' : edge ? '+' : '.';
+      row += edge ? '+' : lit ? '#' : '-';
     }
     rows.push(row);
   }
   return rows;
 }
 
-/** A pixel moon whose top-left corner is (x, y) on the page. */
-export function Moon({g, x, y, now, cell = 1.7, color, dim}: {g: Geo; x: number; y: number; now: Date; cell?: number; color: string; dim: string}) {
+/** A pixel moon whose top-left corner is (x, y) on the page. On paper the lit part is light and the
+ *  shadow is ink, inside an ink rim (drawing the lit part in ink made it read the wrong way round). */
+export function Moon({g, x, y, now, cell = 1.7, color, light = '#ffffff'}: {g: Geo; x: number; y: number; now: Date; cell?: number; color: string; light?: string}) {
   const day = now.toDateString();
   const rows = useMemo(() => moonPixels(now), [day]); // eslint-disable-line react-hooks/exhaustive-deps
   const out: React.ReactNode[] = [];
   rows.forEach((r, j) =>
     [...r].forEach((c, i) => {
-      if (c !== '.') out.push(<View key={`${j}-${i}`} style={[at(g, x + i * cell, y + j * cell, cell + 0.2, cell + 0.2), {backgroundColor: c === '#' ? color : dim}]} />);
+      if (c !== '.') out.push(<View key={`${j}-${i}`} style={[at(g, x + i * cell, y + j * cell, cell + 0.2, cell + 0.2), {backgroundColor: c === '#' ? light : color}]} />);
     }),
   );
   return <>{out}</>;

@@ -437,7 +437,7 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
           {ready && title ? <T g={g} x={300} y={72} font={S.font} size={12} color={S.ink} align="center" text={title} /> : null}
           {ready && <ProgressBars g={g} x={44} y={240} now={now} />}
           {/* the moon: centred on the date line (its letters run from about y 83 to 95), just after WK nn */}
-          {ready && <Moon g={g} x={444} y={89 - (13 * 2.1) / 2} cell={2.1} now={now} color={S.ink} dim={S.mid} />}
+          {ready && <Moon g={g} x={444} y={89 - (13 * 2.1) / 2} cell={2.1} now={now} color={S.ink} />}
           {calendar}
           {D.blockTime && <BlockTime g={g} S={S} B={D.blockTime} time={time} ampm={ampm.toUpperCase()} />}
           <Battery g={g} S={S} B={D.battery} level={level} />
