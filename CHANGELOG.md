@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.2 (28 November 2026)
+
+- The moon is a little larger and centred on the date line.
+- **The refresh control (left of the fold arrow) now does something in the drawn looks:** it flashes the screen black then white, which clears e-ink ghosting, and reads everything again (battery, recent pages, weekly notes).
+
 ## 1.4.1 (28 November 2026)
 
 - **Moon phase.** A small pixel moon after Ready's date, worked out on the Supernote (lit on the right while waxing, on the left while waning).

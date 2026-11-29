@@ -19,6 +19,7 @@ import {blockMatches, CONTROLS, Dock, FavouritesPage, HomeClock, openToday, Penc
 import {ConsoleHome} from './src/console';
 import {DrawnHome, DrawnLook} from './src/looks/drawn';
 import {LifeScreen} from './src/games/life';
+import {repaint} from './src/games/glog';
 import {BootScreen, ListScreen} from './src/ready/extras';
 
 // the start screen shows once each time the plugin is loaded
@@ -82,6 +83,7 @@ function DashboardScreen(): React.JSX.Element {
   const [life, setLife] = useState(false);
   const [list, setList] = useState(false);
   const [boot, setBoot] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
   const openList = useCallback(() => setList(true), []);
   const openLife = useCallback(() => {
     void registerLookFonts('ready'); // drawn in Ready's 8-bit font, whatever the look
@@ -138,9 +140,20 @@ function DashboardScreen(): React.JSX.Element {
     const sub = DeviceEventEmitter.addListener('dashboard_route', (r: Route) => {
       if (r === 'dashboard') enter();
     });
+    // the refresh control: read everything again, and clean the e-ink screen with a black-then-white
+    // flash (it clears the faint ghosts that partial repaints leave behind)
+    const flashTimers: ReturnType<typeof setTimeout>[] = [];
+    const subRefresh = DeviceEventEmitter.addListener('dashboard_refresh_all', () => {
+      setFlash('#000000');
+      repaint();
+      flashTimers.push(setTimeout(() => (setFlash('#ffffff'), repaint()), 350));
+      flashTimers.push(setTimeout(() => (setFlash(null), enter()), 700));
+    });
     return () => {
       alive = false;
       sub.remove();
+      subRefresh.remove();
+      flashTimers.forEach(clearTimeout);
       if (autoRefreshTimer.current) clearTimeout(autoRefreshTimer.current);
     };
   }, []);
@@ -248,6 +261,7 @@ function DashboardScreen(): React.JSX.Element {
   const favPaths: string[] = (cfg?.zones.find(z => z.type === 'favourites') as any)?.paths ?? [];
 
   if (newNote) return <NewNoteScreen d={newNote} onClose={() => setNewNote(null)} />;
+  if (flash) return <View style={{flex: 1, backgroundColor: flash}} />;
   if (boot && cfg) return <BootScreen title={readyTitle(cfg.home)} onDone={() => setBoot(false)} />;
   if (life) return <LifeScreen onClose={() => setLife(false)} />;
   if (list) return <ListScreen start="/storage/emulated/0/Note" onClose={() => setList(false)} />;
