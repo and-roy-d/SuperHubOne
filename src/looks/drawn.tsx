@@ -20,7 +20,6 @@ import {noteTitle} from '../scanner';
 import {buttonPicture} from './icons';
 import {isPixelIcon, PixelIcon} from '../pixicon';
 import {MiniLife, ProgressBars} from '../ready/extras';
-import {Moon} from '../ready/moon';
 import {ThisWeek} from '../ready/thisweek';
 import {FONT_METRICS} from './fontmetrics';
 import {ARC, BG} from './parts';
@@ -330,8 +329,9 @@ function RecentPages({g, S, nomad, thumbs, level, charging, show = true, rows, o
         <View style={[at(g, R.x, yb + 30, 12, 13), {backgroundColor: fg}]} />
         {/* THIS WEEK: this week's weekly note, right of the listing (whose lines end by about x 370) */}
         {show && weekly && now && (() => {
-          const h = Math.min(200, yb + 43 - (y0 + 10)), w = Math.round(h * 0.75);
-          return h >= 90 ? <ThisWeek g={g} x={556 - w} y={y0} w={w} h={h} weekly={weekly} now={now} nonce={nonce} ink={fg} mid={S.mid} font={P} /> : null;
+          // the window scene: from the top of LOAD"$",8 down to the cursor, 160 wide at the right edge
+          const top = y0 - 14, h = Math.min(240, yb + 44 - top);
+          return h >= 110 ? <ThisWeek g={g} x={396} y={top} w={160} h={h} weekly={weekly} now={now} ink={fg} mid={S.mid} font={P} /> : null;
         })()}
         {/* READY. and the cursor open the Game of Life */}
         {onLife && <TouchableOpacity activeOpacity={0.6} onPress={onLife} hitSlop={{top: 8, bottom: 8, left: 8, right: 8}} style={at(g, R.x - 6, yb + 6, 110, 42)} />}
@@ -436,8 +436,6 @@ export function DrawnHome({look, nomad, items, hour24, recent, nonce, onBlock, o
           ))}
           {ready && title ? <T g={g} x={300} y={72} font={S.font} size={12} color={S.ink} align="center" text={title} /> : null}
           {ready && <ProgressBars g={g} x={44} y={240} now={now} />}
-          {/* the moon: centred on the date line (its letters run from about y 83 to 95), just after WK nn */}
-          {ready && <Moon g={g} x={444} y={89 - (13 * 2.1) / 2} cell={2.1} now={now} color={S.ink} />}
           {calendar}
           {D.blockTime && <BlockTime g={g} S={S} B={D.blockTime} time={time} ampm={ampm.toUpperCase()} />}
           <Battery g={g} S={S} B={D.battery} level={level} />

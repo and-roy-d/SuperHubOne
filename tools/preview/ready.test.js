@@ -60,7 +60,7 @@ run('render Ready', async () => {
         look: 'ready', nomad: false, items, hour24: true, recent: true, nonce: 1, rows: 1,
         onBlock: () => {}, onNewNote: () => {}, onLife: () => {}, onList: () => {},
         title: '**** AVIRUP ROY ****',
-        weekly: {notes: {'2026-11-02': '/a', '2026-11-16': '/b', '2026-11-23': RECENT[0][0]}, onWeek: () => {}},
+        weekly: {notes: process.env.PREVIEW_NO_NOTE ? {'2026-11-02': '/a', '2026-11-16': '/b'} : {'2026-11-02': '/a', '2026-11-16': '/b', '2026-11-23': RECENT[0][0]}, onWeek: () => {}},
       }),
     );
   });

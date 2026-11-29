@@ -61,7 +61,7 @@ def main():
         bw = s.get('borderWidth', 0)
         if bw:
             d.rectangle([x, y, x + w, y + h], outline=s.get('borderColor', '#000000'), width=max(1, int(round(bw))))
-    out = os.path.join(ROOT, 'docs', 'img', 'ready-current.png')
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'docs', 'img', 'ready-current.png')
     im.save(out, optimize=True)
     print('wrote', out)
 

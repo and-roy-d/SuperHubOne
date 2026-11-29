@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0 (28 November 2026)
+
+- **THIS WEEK is a window.** Beside Ready's listing: an 8-bit window with four panes. Through the glass, a night sky with a few stars and tonight's moon (moved here from the date line, and larger), and a road sign that says THIS WEEK with a small crow perched on it. On the sill, a fiddle-leaf fig and an aloe in their pots. Tap the road sign to open this week's weekly note; with no note yet, the glass says so and the tap makes it.
+- `tools/preview` draws the current Ready home screen to `docs/img/ready-current.png`.
+
 ## 1.5.1 (28 November 2026)
 
 - The moon read the wrong way round: its lit part was drawn in ink. Now the lit part is light and the shadow is ink, inside an ink rim, so a waning gibbous moon shows a dark edge on the right.
