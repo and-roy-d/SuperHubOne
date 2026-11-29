@@ -1,6 +1,11 @@
 # SuperHubOne (and-roy-d's fork)
 
-A fork of [SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne) by weedwhitesandwine. It adds:
+A fork of [SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne) by weedwhitesandwine. 
+<img src="docs/img/ready-current.png" width="420" alt="The Ready look's home screen in this fork">
+
+*Ready's home screen as it is now (sample notes), drawn from the plugin's own layout. Make it again after a change with* `PREVIEW=1 npx jest tools/preview && python3 tools/preview/paint.py`.
+
+It adds:
 
 - **Weekly notes on the calendar.** A small dot beside each week: filled when that week has a weekly note (a note in the weekly-notes folder whose name starts with a date, `YYYYMMDD_…`). Tap a filled dot to open the note. Tap a hollow dot to make that week's note on the To Do List 2 Matrix page, named by the week's Monday and ISO week number (`20261123_Week48`). `tools/rename-weekly-notes.ps1` renames older weekly notes the same way. Choose the folder, or turn the dots off, under **Weekly notes** in settings. The default folder is `Note/Work/Weekly notes`.
 - **Ready: rows of buttons as you need them.** Ready starts with one row of five buttons. In settings, **Add a row** gives you another row (up to three); **Remove last row** hides one again and keeps its buttons. The recent-pages listing moves to fit and lists as many pages as there is room for.
